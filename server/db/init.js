@@ -40,6 +40,10 @@ function getDb() {
       db.exec("ALTER TABLE decision_readings ADD COLUMN reading_generated_at TEXT");
       console.log('[DB] Migrated: added reading columns to decision_readings');
     }
+    if (!drCols.includes('product')) {
+      db.exec("ALTER TABLE decision_readings ADD COLUMN product TEXT NOT NULL DEFAULT 'decision'");
+      console.log('[DB] Migrated: added product column to decision_readings');
+    }
   }
 
   const lpExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='luopan_consults'").get();

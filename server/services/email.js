@@ -66,7 +66,7 @@ async function sendVerificationEmail({ to, name, token }) {
 }
 
 // ─── Generic send helper (used by Focused Decision Reading) ──
-async function sendEmail({ to, subject, html, replyTo }) {
+async function sendEmail({ to, subject, html, replyTo, from = 'Purpose-Star Astrology' }) {
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
   const client = getResend();
 
@@ -80,7 +80,7 @@ async function sendEmail({ to, subject, html, replyTo }) {
 
   try {
     const result = await client.emails.send({
-      from: `Purpose-Star Astrology <${fromEmail}>`,
+      from: `${from} <${fromEmail}>`,
       to: [to],
       subject,
       html,
@@ -105,6 +105,51 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 }
 
+const isDestiny = order => order.product === 'destiny';
+// The S$10 reading and its S$49 upsell are sold under the Gods & Ghosts brand.
+const isGG = order => order.product === 'destiny' || order.product === 'question';
+const PRODUCT_NAMES = { destiny: 'Destiny Reading', question: 'Decision Reading' };
+const productName = order => PRODUCT_NAMES[order.product] || 'Focused Decision Reading';
+const fromName = order => (isGG(order) ? 'Gods & Ghosts' : 'Purpose-Star Astrology');
+// The S$49 reading is answered personally: the AI drafts it, the master sends it on WhatsApp.
+const isQuestion = order => order.product === 'question';
+const waLink = phone => `https://wa.me/${String(phone || '').replace(/\D/g, '')}`;
+
+function brandHeader(order) {
+  if (isGG(order)) {
+    return `<div style="font-family:Georgia,'Times New Roman',serif;color:#e8c76f;font-size:20px;letter-spacing:0.3em;text-align:center;margin-bottom:4px">GODS &amp; GHOSTS</div>
+    <div style="color:#9a9590;font-size:11px;letter-spacing:0.12em;text-align:center;margin-bottom:14px">八字精批 · BaZi readings</div>`;
+  }
+  return `${emailLogo()}
+    <div style="color:#c9a44a;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px;text-align:center">Purpose-Star Astrology · 命星指引</div>`;
+}
+
+// The customer's question, if the product has one (the S$10 Destiny Reading doesn't).
+function questionBox(order, label = 'Your question') {
+  if (!order.question) return '';
+  if (/^1\. /.test(order.question)) label += 's';
+  return `
+    <div style="background:rgba(201,164,74,0.06);border:1px solid rgba(201,164,74,0.2);border-radius:10px;padding:16px;margin:0 0 22px;text-align:left">
+      <div style="color:#9a9590;font-size:12px;margin-bottom:6px">${label}</div>
+      <div style="font-size:14px;line-height:1.6;color:#e8e6f0;white-space:pre-wrap">${esc(order.question)}</div>
+    </div>`;
+}
+
+// Closing invitation on a Destiny Reading: the next step up is the S$49 Decision Reading.
+// The link opens the "ask your question" step on /promo for this order.
+const PROMO_URL = process.env.PROMO_URL || 'https://mingpan.live/promo';
+function upsellBlock(order) {
+  const url = `${PROMO_URL}?ask=${encodeURIComponent(order.reference)}`;
+  return `
+    <div style="margin-top:30px;padding:24px;border-radius:12px;text-align:center;background:linear-gradient(135deg,rgba(201,164,74,0.16),rgba(201,164,74,0.04));border:1px solid rgba(201,164,74,0.35)">
+      <div style="color:#c9a44a;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px">Go deeper · 一事一断</div>
+      <div style="color:#f1ece2;font-size:18px;font-weight:600;margin-bottom:8px">Ask the question your chart is hinting at</div>
+      <div style="color:#cfcadf;font-size:14px;line-height:1.6;margin-bottom:18px">A Gods &amp; Ghosts Decision Reading takes up to three questions you're facing and reads each against your full chart and its timing. Written report, English and 中文.</div>
+      <a href="${url}" style="display:inline-block;padding:13px 26px;border-radius:10px;background:#c9a44a;color:#1b1406;font-weight:700;text-decoration:none;font-size:14px">Ask up to 3 questions · S$49</a>
+      <div style="color:#9a9590;font-size:12px;margin-top:12px">Our master replies to you personally on WhatsApp within 24 hours.</div>
+    </div>`;
+}
+
 /**
  * Notify the business owner of a new Focused Decision Reading order,
  * with everything needed to write the report.
@@ -120,13 +165,10 @@ async function sendOrderNotification(order) {
 
   const html = `
   <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:32px;border-radius:14px">
-    <h2 style="color:#c9a44a;margin:0 0 4px">New Focused Decision Reading</h2>
+    <h2 style="color:#c9a44a;margin:0 0 4px">New ${productName(order)}</h2>
     <p style="color:#9a9590;margin:0 0 20px;font-size:13px">Order <strong style="color:#c9a44a">${esc(order.reference)}</strong> · ${esc(amount)} · ${esc(STATUS_LABEL[order.payment_status] || order.payment_status)}</p>
 
-    <div style="background:rgba(201,164,74,0.06);border:1px solid rgba(201,164,74,0.2);border-radius:10px;padding:18px;margin-bottom:18px">
-      <div style="color:#c9a44a;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:8px">Their question</div>
-      <div style="font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(order.question)}</div>
-    </div>
+    ${questionBox(order, 'Their question')}
 
     <table style="width:100%;font-size:13px;line-height:1.9;color:#cfcadf">
       <tr><td style="color:#9a9590;width:120px">Name</td><td>${esc(order.name)}</td></tr>
@@ -143,12 +185,14 @@ async function sendOrderNotification(order) {
       <pre style="font-family:'Segoe UI',sans-serif;font-size:13px;line-height:1.7;color:#cfcadf;white-space:pre-wrap;margin:0">${esc(order.chart_summary)}</pre>
     </div>` : ''}
 
-    <p style="margin-top:22px;color:#9a9590;font-size:12px">Reply to this email to reach ${esc(order.name)} directly. Deliver the report within 24–48h.</p>
+    <p style="margin-top:22px;color:#9a9590;font-size:12px">Reply to this email to reach ${esc(order.name)} directly. ${isQuestion(order)
+      ? 'Once paid, the AI draft is emailed to you here, to check and send on WhatsApp within 24 hours.'
+      : order.payment_status === 'paid' ? 'The reading is generated and emailed automatically.' : 'Verify the PayNow transfer, then mark the order paid in the admin page; the reading is then generated and emailed automatically.'}</p>
   </div>`;
 
   return sendEmail({
     to,
-    subject: `New Decision Reading — ${order.reference} (${STATUS_LABEL[order.payment_status] || order.payment_status})`,
+    subject: `New ${productName(order)} — ${order.reference} (${STATUS_LABEL[order.payment_status] || order.payment_status})`,
     html,
     replyTo: order.email,
   });
@@ -164,18 +208,18 @@ async function sendOrderConfirmation(order) {
 
   const html = `
   <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:520px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:36px;border-radius:14px;text-align:center">
-    ${emailLogo()}
-    <div style="color:#c9a44a;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px">Purpose-Star Astrology · 命星指引</div>
+    ${brandHeader(order)}
     <h2 style="color:#c9a44a;margin:0 0 14px">We've received your reading</h2>
     <p style="color:#cfcadf;font-size:15px;line-height:1.7;margin:0 0 18px">
-      Thank you, ${esc(order.name)}. ${paidLine} Your <strong>Focused Decision Reading</strong> is in our queue.
+      Thank you, ${esc(order.name)}. ${paidLine} Your <strong>${productName(order)}</strong> is in our queue.
     </p>
-    <div style="background:rgba(201,164,74,0.06);border:1px solid rgba(201,164,74,0.2);border-radius:10px;padding:18px;margin:0 0 18px;text-align:left">
-      <div style="color:#9a9590;font-size:12px;margin-bottom:6px">Your question</div>
-      <div style="font-size:14px;line-height:1.6;color:#e8e6f0;white-space:pre-wrap">${esc(order.question)}</div>
-    </div>
+    ${questionBox(order)}
     <p style="color:#cfcadf;font-size:14px;line-height:1.7;margin:0 0 8px">
-      You'll receive a written ${esc(LANG_LABEL[order.language] || 'bilingual')} report (600–1,000 words), tied entirely to your question, within <strong style="color:#c9a44a">24–48 hours</strong>.
+      ${isQuestion(order)
+        ? `Our master will reply to you personally on WhatsApp (${esc(order.phone)}) <strong style="color:#c9a44a">within 24 hours</strong>, in ${esc(LANG_LABEL[order.language] || 'English')}.`
+        : isGG(order)
+        ? `Your written ${esc(LANG_LABEL[order.language] || 'English')} reading will arrive in this inbox ${order.payment_status === 'paid' ? '<strong style="color:#c9a44a">within the hour</strong>' : 'once your payment is verified, <strong style="color:#c9a44a">within 24 hours</strong>'}.`
+        : `You'll receive a written ${esc(LANG_LABEL[order.language] || 'bilingual')} report (600–1,000 words), tied entirely to your question, within <strong style="color:#c9a44a">24–48 hours</strong>.`}
     </p>
     <p style="color:#5c5856;font-size:12px;margin-top:22px">Order reference: ${esc(order.reference)}</p>
     <p style="color:#5c5856;font-size:11px;font-style:italic;margin-top:18px">The stars incline, they do not compel.</p>
@@ -183,8 +227,9 @@ async function sendOrderConfirmation(order) {
 
   return sendEmail({
     to: order.email,
-    subject: `Your Focused Decision Reading is confirmed — ${order.reference}`,
+    subject: `Your ${productName(order)} is confirmed — ${order.reference}`,
     html,
+    from: fromName(order),
   });
 }
 
@@ -199,14 +244,11 @@ async function sendReadingDelivery(order, readingHtml) {
 
   const html = `
   <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:620px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:36px;border-radius:14px">
-    ${emailLogo()}
-    <div style="color:#c9a44a;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px;text-align:center">Purpose-Star Astrology · 命星指引</div>
-    <h2 style="color:#c9a44a;margin:0 0 18px;text-align:center">Your Focused Decision Reading</h2>
-    <div style="background:rgba(201,164,74,0.06);border:1px solid rgba(201,164,74,0.2);border-radius:10px;padding:16px;margin:0 0 22px">
-      <div style="color:#9a9590;font-size:12px;margin-bottom:6px">Your question</div>
-      <div style="font-size:14px;line-height:1.6;color:#e8e6f0;white-space:pre-wrap">${esc(order.question)}</div>
-    </div>
+    ${brandHeader(order)}
+    <h2 style="color:#c9a44a;margin:0 0 18px;text-align:center">Your ${productName(order)}</h2>
+    ${questionBox(order)}
     ${readingHtml}
+    ${isDestiny(order) ? upsellBlock(order) : ''}
     <p style="color:#9a9590;font-size:13px;line-height:1.7;margin-top:26px">
       If anything in this reading is unclear, just reply to this email — we're happy to clarify.
     </p>
@@ -217,17 +259,17 @@ async function sendReadingDelivery(order, readingHtml) {
   if (!client) {
     console.log('\n[EMAIL] No RESEND_API_KEY set — logging reading delivery to console:');
     console.log(`  To: ${order.email} (BCC: ${bcc})`);
-    console.log(`  Subject: Your Focused Decision Reading — ${order.reference}`);
+    console.log(`  Subject: Your ${productName(order)} — ${order.reference}`);
     console.log('');
     return { success: true, dev: true };
   }
 
   try {
     const result = await client.emails.send({
-      from: `Purpose-Star Astrology <${fromEmail}>`,
+      from: `${fromName(order)} <${fromEmail}>`,
       to: [order.email],
       bcc: [bcc],
-      subject: `Your Focused Decision Reading — ${order.reference}`,
+      subject: `Your ${productName(order)} — ${order.reference}`,
       html,
     });
     console.log(`[EMAIL] Delivered reading ${order.reference} to ${order.email}`, result?.data?.id || '');
@@ -239,26 +281,45 @@ async function sendReadingDelivery(order, readingHtml) {
 }
 
 /**
+ * S$49 reading: send the AI draft to the owner, who checks it and has the
+ * master send it to the customer on WhatsApp.
+ */
+async function sendDraftToMaster(order, readingHtml) {
+  const to = process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com';
+  const html = `
+  <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:620px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:32px;border-radius:14px">
+    <h2 style="color:#c9a44a;margin:0 0 6px">Send on WhatsApp within 24 hours</h2>
+    <p style="color:#cfcadf;font-size:14px;line-height:1.7;margin:0 0 16px">S$49 reading <strong style="color:#c9a44a">${esc(order.reference)}</strong> for ${esc(order.name)}, paid ${esc(order.updated_at || '')}. Check the draft below, then send it to them on WhatsApp and click <b>Mark Delivered</b> in the admin page (it has a copy button that formats the draft for WhatsApp).</p>
+    <p style="margin:0 0 20px"><a href="${waLink(order.phone)}" style="display:inline-block;padding:11px 22px;border-radius:10px;background:#25d366;color:#06210f;font-weight:700;text-decoration:none">Open WhatsApp chat · ${esc(order.phone)}</a></p>
+    ${questionBox(order, 'Their question')}
+    <div style="border-top:1px solid rgba(201,164,74,0.3);padding-top:6px">${readingHtml}</div>
+  </div>`;
+  return sendEmail({
+    to,
+    subject: `SEND ON WHATSAPP: S$49 reading ${order.reference} for ${order.name}`,
+    html,
+    replyTo: order.email,
+  });
+}
+
+/**
  * Alert the owner that an order needs manual fulfillment.
  */
 async function sendFulfillmentAlert(order, reason) {
   const to = process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com';
   const html = `
   <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:32px;border-radius:14px">
-    <h2 style="color:#e07a5f;margin:0 0 10px">Decision Reading needs manual fulfillment</h2>
+    <h2 style="color:#e07a5f;margin:0 0 10px">${productName(order)} needs manual fulfillment</h2>
     <p style="color:#cfcadf;font-size:14px;line-height:1.7">Order <strong style="color:#c9a44a">${esc(order.reference)}</strong> for ${esc(order.name)} (${esc(order.email)}).</p>
     <p style="color:#cfcadf;font-size:14px;line-height:1.7">${esc(reason)}</p>
-    <div style="background:rgba(201,164,74,0.06);border:1px solid rgba(201,164,74,0.2);border-radius:10px;padding:16px;margin-top:14px">
-      <div style="color:#9a9590;font-size:12px;margin-bottom:6px">Their question</div>
-      <div style="font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(order.question)}</div>
-    </div>
+    ${questionBox(order, 'Their question')}
   </div>`;
   return sendEmail({
     to,
-    subject: `ACTION NEEDED: Decision Reading ${order.reference}`,
+    subject: `ACTION NEEDED: ${productName(order)} ${order.reference}`,
     html,
     replyTo: order.email,
   });
 }
 
-module.exports = { sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendFulfillmentAlert };
+module.exports = { _internal: { upsellBlock, questionBox }, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };

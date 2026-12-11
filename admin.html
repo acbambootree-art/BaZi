@@ -190,6 +190,7 @@ ADMIN.load = async function() {
     return;
   }
   const orders = data.orders || [];
+  ADMIN.orders = orders;
   const undelivered = orders.filter(o => !o.delivered_at && o.payment_status !== 'refunded').length;
   sumEl.innerHTML = orders.length + ' order' + (orders.length === 1 ? '' : 's') + ' · <b style="color:var(--accent)">' + undelivered + '</b> awaiting delivery';
 
@@ -208,11 +209,12 @@ ADMIN.load = async function() {
         <div><span class="ref">${e(o.reference)}</span> <span class="date">${e(o.created_at)} · ${e(amount)}</span></div>
         <div class="badges">
           ${ADMIN.statusBadge(o.payment_status)}
+          <span class="badge b-method">${({ destiny: 'G&G S$10 Destiny', question: 'G&G S$49 Question' })[o.product] || 'Decision'}</span>
           <span class="badge b-method">${e(o.payment_method)}</span>
           ${o.delivered_at ? '<span class="badge b-delivered">Delivered</span>' : ''}
         </div>
       </div>
-      <div class="q">${e(o.question)}</div>
+      ${o.question ? '<div class="q">' + e(o.question) + '</div>' : ''}
       <div class="meta">
         <span><b>${e(o.name)}</b></span>
         <span><a href="mailto:${e(o.email)}">${e(o.email)}</a></span>
@@ -224,12 +226,27 @@ ADMIN.load = async function() {
       ${o.chart_summary ? '<div class="chart">' + e(o.chart_summary) + '</div>' : ''}
       <div class="actions">
         ${o.payment_status !== 'paid' ? `<button class="btn" onclick="ADMIN.setStatus('${e(o.reference)}', {paymentStatus:'paid'})">Mark Paid</button>` : ''}
+        ${o.product === 'question' && o.reading_text && !o.delivered_at ? `
+          <button class="btn" onclick="ADMIN.copyWhatsApp('${e(o.reference)}', this)">Copy for WhatsApp</button>
+          ${o.phone ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${e(String(o.phone).replace(/\D/g, ''))}">Open WhatsApp</a>` : ''}` : ''}
         ${!o.delivered_at
           ? `<button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:true})">Mark Delivered</button>`
           : `<span class="delivered-note">Delivered ${e(o.delivered_at)}</span> <button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:false})">Undo</button>`}
       </div>
     </div>`;
   }).join('');
+};
+
+// S$49 readings go out on WhatsApp: turn the draft's markdown into WhatsApp formatting.
+ADMIN.copyWhatsApp = async function(ref, btn) {
+  const o = (ADMIN.orders || []).find(x => x.reference === ref);
+  if (!o) return;
+  const text = o.reading_text
+    .replace(/^## (.+)$/gm, '*$1*')
+    .replace(/\*\*([^*]+)\*\*/g, '*$1*')
+    .replace(/^-{3,}$/gm, '──────────');
+  await navigator.clipboard.writeText(text);
+  btn.textContent = 'Copied ✓';
 };
 
 ADMIN.setStatus = async function(ref, body) {

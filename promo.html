@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gods &amp; Ghosts · Your Destiny, Revealed · S$10 BaZi Reading</title>
+<meta name="description" content="Gods &amp; Ghosts: your BaZi (Four Pillars) chart read for S$10. Your character, five-element balance and the year ahead, as a written report by email.">
+<meta name="theme-color" content="#070914">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gods &amp; Ghosts">
+<meta property="og:url" content="https://mingpan.live/promo">
+<meta property="og:title" content="Gods &amp; Ghosts · Your Destiny, Revealed for S$10">
+<meta property="og:description" content="Your Four Pillars chart, five-element balance and the year ahead. Limited-time offer.">
+<meta property="og:image" content="https://mingpan.live/promo/hero.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/promo/hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Noto+Serif+SC:wght@600;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --night: #070914; --gold: #e8c76f; --gold-hi: #fff1c2; --gold-deep: #a87c2c; --cinnabar: #e0533a;
+  --text: #fbf6ea; --text-sec: #d6cfc2;
+  --display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --zh: 'Noto Serif SC', 'Songti SC', serif;
+  --ui: 'Inter', -apple-system, system-ui, sans-serif;
+  /* Dark outline + soft halo: keeps light text readable on any part of the art */
+  --ink: 0 0 1px #000, 0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.85);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--night); color: var(--text); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+body { overflow-x: hidden; }
+
+/* Gold metallic headline with a dark outline (drop-shadow works on gradient-clipped text) */
+.gold-text {
+  background: linear-gradient(100deg, var(--gold-deep) 10%, var(--gold) 30%, var(--gold-hi) 45%, var(--gold) 60%, var(--gold-deep) 90%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 1px rgba(0,0,0,.9)) drop-shadow(0 0 16px rgba(232,199,111,.35));
+  animation: shimmer 6s ease-in-out infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -60% 0; } }
+
+/* ── Scene ─────────────────────────────── */
+.scene { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
+.scene-img {
+  position: absolute; inset: -4%;
+  background: url('/promo/hero.jpg') 50% 30% / cover no-repeat;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: scale(1) translateY(0); } to { transform: scale(1.08) translateY(-1.5%); } }
+/* Overlays pinned to the moon (placed by JS, move with the drifting image) */
+.moon-fx { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.moon-glow { border-radius: 50%; background: radial-gradient(circle, rgba(255,240,200,.35) 0%, rgba(232,199,111,.12) 40%, transparent 70%); animation: breathe 5s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translate(-50%, -50%) scale(1.15); opacity: .6; } }
+.moon-ring { animation: spin 90s linear infinite; }
+.moon-ring.rev { animation-duration: 140s; animation-direction: reverse; }
+@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+.scene-mist {
+  position: absolute; left: -30%; right: -30%; bottom: 18%; height: 30%;
+  background: radial-gradient(ellipse at center, rgba(190,200,230,.18), transparent 65%);
+  filter: blur(18px); animation: mist 14s ease-in-out infinite alternate;
+}
+@keyframes mist { from { transform: translateX(-10%); opacity: .5; } to { transform: translateX(10%); opacity: 1; } }
+.scene-fade {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(7,9,20,.2) 0%, rgba(7,9,20,0) 30%, rgba(7,9,20,.6) 52%, rgba(7,9,20,.97) 78%);
+}
+.mote {
+  position: absolute; bottom: -10px; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 10px 2px rgba(232,199,111,.7);
+  opacity: 0; animation: rise linear infinite;
+}
+@keyframes rise { 0% { transform: translate(0,0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(var(--dx), -105vh); opacity: 0; } }
+/* Sky lanterns drifting up */
+.lantern {
+  position: absolute; bottom: -60px; width: 16px; height: 22px; border-radius: 40% 40% 30% 30%;
+  background: radial-gradient(ellipse at 50% 70%, #ffe2a0, #f08a3c 45%, #b8351f 90%);
+  box-shadow: 0 0 22px 6px rgba(255,150,70,.45); opacity: 0;
+  animation: float-up linear infinite;
+}
+@keyframes float-up {
+  0% { transform: translate(0,0) rotate(-3deg); opacity: 0; }
+  10% { opacity: .85; }
+  50% { transform: translate(calc(var(--dx) * .5), -55vh) rotate(3deg); }
+  90% { opacity: .5; }
+  100% { transform: translate(var(--dx), -110vh) rotate(-2deg); opacity: 0; }
+}
+.shooting {
+  position: absolute; top: 8%; left: 70%; width: 140px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255,255,255,.95), transparent);
+  transform: rotate(-25deg); opacity: 0; animation: shoot 7s ease-in infinite 2s;
+}
+@keyframes shoot {
+  0% { opacity: 0; transform: rotate(155deg) translateX(0); }
+  2% { opacity: 1; }
+  12% { opacity: 0; transform: rotate(155deg) translateX(320px); }
+  100% { opacity: 0; transform: rotate(155deg) translateX(320px); }
+}
+
+/* ── Content ───────────────────────────── */
+main {
+  position: relative; z-index: 1; min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+}
+.brand {
+  position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; z-index: 2;
+  display: flex; justify-content: center; align-items: center; gap: 14px;
+  font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .32em; text-transform: uppercase;
+  color: var(--gold-hi); text-shadow: var(--ink), 0 0 18px rgba(232,199,111,.35);
+}
+.brand::before, .brand::after { content: ''; width: 28px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.brand::after { transform: scaleX(-1); }
+.brand-name { padding-left: .32em; }
+.byline { margin-top: 6px; font-size: 11.5px; letter-spacing: .06em; color: rgba(214,207,194,.75); text-shadow: var(--ink); }
+.card { width: 100%; max-width: 440px; text-align: center; }
+.card > * { opacity: 0; transform: translateY(18px); animation: enter .9s cubic-bezier(.2,.8,.2,1) forwards; }
+.card > :nth-child(1) { animation-delay: .2s; }
+.card > :nth-child(2) { animation-delay: .35s; }
+.card > :nth-child(3) { animation-delay: .5s; }
+.card > :nth-child(4) { animation-delay: .9s; }
+.card > :nth-child(5) { animation-delay: 1.05s; }
+.card > :nth-child(6) { animation-delay: 1.15s; }
+
+@keyframes enter { to { opacity: 1; transform: none; } }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--gold-hi); padding: 7px 14px; border: 1px solid rgba(232,199,111,.5); border-radius: 99px;
+  background: rgba(7,9,20,.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--cinnabar); box-shadow: 0 0 8px var(--cinnabar); animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+.eyebrow i { font-style: normal; opacity: .6; }
+.zh-tag { font-family: var(--zh); letter-spacing: .15em; }
+h1 { margin-top: 16px; font-family: var(--display); font-weight: 900; font-size: clamp(38px, 11.5vw, 54px); line-height: 1.02; letter-spacing: .02em; }
+h1 .w { display: inline-block; opacity: 0; transform: translateY(24px) scale(.96); animation: word 1s cubic-bezier(.2,.8,.2,1) forwards; }
+h1 .w:nth-child(1) { animation-delay: .45s; }
+h1 .w:nth-child(2) { animation-delay: .65s; }
+h1 .w:nth-child(3) { animation-delay: .85s; }
+@keyframes word { to { opacity: 1; transform: none; } }
+.lede { margin-top: 12px; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 20px; line-height: 1.35; color: var(--text); text-shadow: var(--ink); }
+
+.panel {
+  margin-top: 20px; padding: 18px 18px 20px; border-radius: 18px;
+  background: rgba(10,11,24,.62); border: 1px solid rgba(232,199,111,.22);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 20px 50px -20px rgba(0,0,0,.8);
+}
+.gets { list-style: none; display: grid; gap: 12px; text-align: left; }
+.gets li { display: flex; gap: 12px; align-items: center; font-size: 15px; line-height: 1.35; color: var(--text); }
+.gets b {
+  flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  font-family: var(--zh); font-weight: 600; font-size: 15px; color: var(--gold-hi);
+  border: 1px solid rgba(232,199,111,.55); background: radial-gradient(circle, rgba(232,199,111,.22), rgba(232,199,111,.04));
+}
+.gets strong { font-weight: 600; color: #fff; }
+.price { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(232,199,111,.18); display: flex; align-items: center; justify-content: center; gap: 12px; }
+.price .amt { font-family: var(--display); font-weight: 700; font-size: 46px; line-height: 1; font-variant-numeric: lining-nums; }
+.price .amt small { font-size: .45em; vertical-align: super; margin-right: 2px; }
+.price .note { text-align: left; font-size: 12.5px; line-height: 1.4; color: var(--text-sec); }
+.price .note b { display: block; color: var(--gold-hi); font-weight: 600; letter-spacing: .04em; }
+
+.btn {
+  position: relative; display: block; width: 100%; margin: 16px auto 0;
+  padding: 18px 24px; border: 0; border-radius: 14px; cursor: pointer;
+  font: 700 15px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: #1b1406;
+  background: linear-gradient(135deg, #f6e0a0, var(--gold) 45%, var(--gold-deep));
+  box-shadow: 0 10px 30px -8px rgba(232,199,111,.6), inset 0 1px 0 rgba(255,255,255,.55);
+  overflow: hidden; -webkit-tap-highlight-color: transparent; transition: transform .15s;
+  animation: glow 2.8s ease-in-out infinite;
+}
+.btn:active { transform: scale(.98); }
+.btn::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.6), transparent);
+  transform: skewX(-20deg); animation: sweep 3.2s ease-in-out infinite;
+}
+@keyframes sweep { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes glow { 50% { box-shadow: 0 10px 44px -4px rgba(232,199,111,.9), inset 0 1px 0 rgba(255,255,255,.55); } }
+.btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.fine { margin-top: 12px; font-size: 12.5px; color: var(--text-sec); text-shadow: var(--ink); }
+
+/* ── Bottom sheet ──────────────────────── */
+.sheet-bg { position: fixed; inset: 0; z-index: 10; background: rgba(3,4,10,.65); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; margin: 0 auto; max-width: 480px;
+  padding: 10px 22px calc(24px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #151629, #0b0c18); border: 1px solid rgba(232,199,111,.25); border-bottom: 0;
+  border-radius: 22px 22px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.6);
+  transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.9,.25,1);
+}
+.open .sheet { transform: none; }
+.open .sheet-bg { opacity: 1; pointer-events: auto; }
+.grab { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); margin: 0 auto 16px; }
+.sheet h2 { font-family: var(--display); font-size: 21px; font-weight: 700; letter-spacing: .04em; color: var(--gold-hi); }
+.sheet p.sub { margin-top: 6px; font-size: 14px; color: var(--text-sec); }
+form { margin-top: 18px; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.full { grid-column: 1 / -1; }
+label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-sec); margin-bottom: 6px; }
+input, select, textarea {
+  width: 100%; padding: 13px 14px; font: 16px var(--ui); color: var(--text); color-scheme: dark;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 11px; appearance: none; -webkit-appearance: none;
+}
+textarea { resize: vertical; min-height: 78px; line-height: 1.5; }
+#ask-form > * { grid-column: 1 / -1; }
+#panel .hint { margin-top: 0; font-size: 12.5px; color: var(--text-sec); text-align: left; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,199,111,.2); }
+.sheet .btn { grid-column: 1 / -1; margin-top: 6px; }
+.err { grid-column: 1 / -1; min-height: 1em; font-size: 12.5px; color: #ff8a73; }
+
+fieldset { border: 0; }
+.pay-opts { display: flex; gap: 10px; flex-wrap: wrap; }
+.pay-opts legend { width: 100%; font-size: 12.5px; font-weight: 500; color: var(--text-sec); margin-bottom: 6px; }
+.pay-opts label { flex: 1; margin: 0; cursor: pointer; }
+.pay-opts input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pay-opts span { display: block; text-align: center; padding: 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); font-size: 15px; color: var(--text); }
+.pay-opts input:checked + span { border-color: var(--gold); background: rgba(232,199,111,.12); color: var(--gold-hi); font-weight: 600; }
+.pay-opts input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.btn[disabled] { opacity: .65; cursor: wait; animation: none; }
+.panel-open #panel { transform: none; }
+.panel-open .sheet-bg { opacity: 1; pointer-events: auto; }
+#panel { text-align: center; }
+#panel .qr { display: block; width: 210px; height: 210px; margin: 16px auto 10px; padding: 10px; background: #fff; border-radius: 14px; }
+#panel .facts { font-size: 14px; color: var(--text-sec); line-height: 1.6; }
+#panel .facts b { color: var(--gold-hi); font-weight: 600; }
+#panel .row { margin-top: 14px; text-align: left; }
+#panel .glyph { font-family: var(--zh); font-size: 40px; color: var(--gold); margin: 8px 0 6px; text-shadow: 0 0 24px rgba(232,199,111,.5); }
+#panel p.body { margin-top: 10px; font-size: 15px; line-height: 1.6; color: var(--text); }
+.reveal .status { margin-top: 18px; min-height: 1.2em; font-size: 14px; color: var(--text); text-shadow: var(--ink); }
+
+/* ── Reveal (HappyHorse animation) ─────── */
+.reveal { position: fixed; inset: 0; z-index: 20; background: #000; opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+.reveal.on { opacity: 1; visibility: visible; transition: opacity .6s; }
+.reveal video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Dark band behind the words so they read over the bright lane */
+.reveal .veil { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.55) 65%, rgba(0,0,0,.85) 100%); }
+.reveal .words { position: absolute; left: 0; right: 0; bottom: calc(11% + env(safe-area-inset-bottom)); text-align: center; padding: 0 16px; }
+.reveal .zh { font-family: var(--zh); font-weight: 600; font-size: 18px; letter-spacing: .7em; padding-left: .7em; color: var(--gold-hi); text-shadow: var(--ink); opacity: 0; }
+.reveal .big { margin-top: 10px; font-family: var(--display); font-weight: 900; font-size: clamp(40px, 12vw, 64px); line-height: 1; letter-spacing: .04em; }
+.reveal .big .word { white-space: nowrap; }
+.reveal .big .word > span { display: inline-block; opacity: 0; transform: translateY(20px) scale(1.3); }
+.reveal .en { margin-top: 10px; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: clamp(24px, 7vw, 34px); color: #fff; text-shadow: var(--ink), 0 0 24px rgba(232,199,111,.5); opacity: 0; }
+.reveal.on .zh { animation: fade .8s .3s forwards; }
+.reveal.on .big .word > span { animation: char .8s cubic-bezier(.2,.8,.2,1) forwards; }
+.reveal.on .en { animation: fade-up 1s 2.2s forwards; }
+@keyframes char { to { opacity: 1; transform: none; } }
+@keyframes fade { to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.burst { position: absolute; left: 50%; top: 62%; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px 3px rgba(232,199,111,.8); animation: burst 1.6s cubic-bezier(.15,.8,.3,1) forwards; }
+@keyframes burst { from { transform: translate(-50%,-50%) scale(1); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(.3); opacity: 0; } }
+.skip { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; padding: 9px 16px; border-radius: 99px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.5); color: #fff; font: 600 13px var(--ui); cursor: pointer; }
+
+@media (min-width: 760px) {
+  main { justify-content: center; align-items: flex-end; padding-right: 7vw; }
+  .scene-img { background-position: 30% 10%; }
+  .scene-fade { background: linear-gradient(90deg, rgba(7,9,20,0) 35%, rgba(7,9,20,.88) 68%); }
+  .card { text-align: left; }
+  .price { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .card > *, h1 .w { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="scene-img" id="scene-img">
+    <div class="moon-fx moon-glow" id="moon-glow"></div>
+    <svg class="moon-fx moon-ring" id="ring-a" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="97" fill="none" stroke="rgba(232,199,111,.55)" stroke-width=".6" stroke-dasharray="1 5"/>
+      <circle cx="100" cy="3" r="2" fill="#fff1c2"/>
+      <circle cx="100" cy="197" r="1.4" fill="#e8c76f"/>
+    </svg>
+    <svg class="moon-fx moon-ring rev" id="ring-b" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="98" fill="none" stroke="rgba(232,199,111,.3)" stroke-width=".4"/>
+      <circle cx="3" cy="100" r="1.6" fill="#fff1c2"/>
+    </svg>
+  </div>
+  <div class="scene-mist"></div>
+  <div class="scene-fade"></div>
+  <div class="shooting"></div>
+</div>
+
+<div class="brand"><span class="brand-name">Gods &amp; Ghosts</span></div>
+
+<main>
+  <section class="card">
+    <span class="eyebrow">Limited offer<i>·</i><span class="zh-tag">八字精批</span></span>
+    <h1><span class="w"><span class="gold-text">Your</span></span> <span class="w"><span class="gold-text">Destiny,</span></span><br><span class="w"><span class="gold-text">Revealed</span></span></h1>
+    <p class="lede">A BaZi master reads the Four Pillars of your birth, and tells you what lies ahead.</p>
+    <div class="panel">
+      <ul class="gets">
+        <li><b>命</b><span><strong>Who you really are:</strong> your Day Master and core character</span></li>
+        <li><b>行</b><span><strong>Your five elements:</strong> balance, lucky colours and directions</span></li>
+        <li><b>运</b><span><strong>Your year ahead:</strong> career, wealth and love</span></li>
+      </ul>
+      <div class="price">
+        <span class="amt gold-text"><small>S$</small>10</span>
+        <span class="note"><b>One-time payment</b>Written report, sent to your email</span>
+      </div>
+      <button class="btn" id="cta" type="button">Reveal my destiny</button>
+    </div>
+    <p class="fine">Card or PayNow · English or 中文</p>
+    <p class="byline">A Gods &amp; Ghosts reading · mingpan.live</p>
+  </section>
+</main>
+
+<div class="sheet-bg" id="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="grab"></div>
+  <h2 id="sheet-title">Your Birth Details</h2>
+  <p class="sub">Your chart is cast from the moment you were born.</p>
+  <form id="form" novalidate>
+    <div class="full"><label for="name">Name</label><input id="name" autocomplete="name" maxlength="100" required></div>
+    <div class="full"><label for="email">Email · your reading is sent here</label><input id="email" type="email" autocomplete="email" inputmode="email" required></div>
+    <div><label for="dob">Birth date</label><input id="dob" type="date" min="1900-01-01" max="2100-12-31" required></div>
+    <div><label for="tob">Birth time (if known)</label><input id="tob" type="time"></div>
+    <div><label for="gender">Gender</label>
+      <select id="gender" required><option value="">Select</option><option value="male">Male</option><option value="female">Female</option></select></div>
+    <div><label for="lang">Reading in</label>
+      <select id="lang"><option value="en">English</option><option value="zh">中文</option><option value="both">Both</option></select></div>
+    <div class="full"><label for="phone">WhatsApp (optional)</label><input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+65"></div>
+    <fieldset class="full pay-opts" id="pay-opts">
+      <legend>Pay with</legend>
+      <label id="opt-card" hidden><input type="radio" name="pay" value="stripe"><span>Card</span></label>
+      <label><input type="radio" name="pay" value="paynow" checked><span>PayNow</span></label>
+    </fieldset>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" type="submit" id="buy">Purchase · S$10</button>
+  </form>
+</div>
+
+<div class="sheet" id="panel" role="dialog" aria-modal="true" aria-live="polite"></div>
+
+<div class="reveal" id="reveal" aria-live="polite">
+  <video id="reveal-video" src="/promo/reveal.mp4" poster="/promo/hero.jpg" muted playsinline preload="auto"></video>
+  <div class="veil"></div>
+  <div class="words">
+    <div class="zh">命运展开</div>
+    <div class="big" id="big">YOUR DESTINY</div>
+    <div class="en">is unfolding…</div>
+    <div class="status" id="reveal-status"></div>
+  </div>
+  <button class="skip" id="skip" type="button">Continue →</button>
+</div>
+
+<script>
+// Orders go to /api/destiny-reading (card via Stripe Checkout if configured, else PayNow QR).
+// Once payment is confirmed the server writes the reading and emails it.
+
+const $ = id => document.getElementById(id);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scene = document.querySelector('.scene');
+
+// Pin the glow + rings to the moon in hero.jpg (moon centre at 50.3% / 18.5% of the image, ring ≈ 52% of its width)
+const IMG = { w: 914, h: 1600, mx: .503, my: .185, ring: .54 };
+function placeMoon() {
+  const box = $('scene-img'), W = box.clientWidth, H = box.clientHeight;
+  const [px, py] = getComputedStyle(box).backgroundPosition.split(' ').map(v => parseFloat(v) / 100);
+  const s = Math.max(W / IMG.w, H / IMG.h), iw = IMG.w * s, ih = IMG.h * s;
+  const x = (W - iw) * px + iw * IMG.mx, y = (H - ih) * py + ih * IMG.my, d = iw * IMG.ring;
+  for (const [id, k] of [['moon-glow', .75], ['ring-a', 1.12], ['ring-b', 1.22]]) {
+    const el = $(id); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = el.style.height = d * k + 'px';
+  }
+}
+placeMoon(); addEventListener('resize', placeMoon);
+
+if (!reduced) {
+  for (let i = 0; i < 18; i++) {
+    const m = document.createElement('span');
+    m.className = 'mote';
+    m.style.left = Math.random() * 100 + '%';
+    m.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+    m.style.animationDuration = 9 + Math.random() * 10 + 's';
+    m.style.animationDelay = -Math.random() * 18 + 's';
+    const s = 2 + Math.random() * 3; m.style.width = m.style.height = s + 'px';
+    scene.appendChild(m);
+  }
+  [[8, 26, 0], [86, 30, -9], [20, 34, -17], [74, 24, -23]].forEach(([left, dur, delay]) => {
+    const l = document.createElement('span');
+    l.className = 'lantern';
+    l.style.left = left + '%';
+    l.style.setProperty('--dx', (left < 50 ? 30 : -30) + 'px');
+    l.style.animationDuration = dur + 's';
+    l.style.animationDelay = delay + 's';
+    l.style.transform = `scale(${.7 + Math.random() * .5})`;
+    scene.appendChild(l);
+  });
+}
+
+// Split the reveal headline into letters for a staggered entrance
+let n = 0;
+$('big').innerHTML = $('big').textContent.split(' ').map(word =>
+  `<span class="word">${[...word].map(c =>
+    `<span style="animation-delay:${0.6 + n++ * 0.09}s"><span class="gold-text">${c}</span></span>`).join('')}</span>`).join(' ');
+
+const body = document.body;
+const open = () => { body.classList.add('open'); setTimeout(() => $('name').focus(), 350); };
+const closeAll = () => body.classList.remove('open', 'panel-open');
+$('cta').onclick = open;
+$('sheet-bg').onclick = closeAll;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function api(path, data) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.details && j.details[0] && j.details[0].message) || j.error || 'Something went wrong. Please try again.');
+  return j;
+}
+
+// Payment options (also wakes the API server, which can sleep between visits)
+fetch('/api/payment-config').then(r => r.json()).then(cfg => {
+  if (cfg.destinyCardEnabled) { $('opt-card').hidden = false; $('opt-card').querySelector('input').checked = true; }
+}).catch(() => {});
+
+function showPanel(html) {
+  $('panel').innerHTML = '<div class="grab"></div>' + html;
+  body.classList.remove('open');
+  body.classList.add('panel-open');
+}
+function showDone(title, text) {
+  showPanel(`<div class="glyph">命</div><h2>${esc(title)}</h2><p class="body">${esc(text)}</p>
+    <button class="btn" type="button" onclick="document.body.classList.remove('panel-open')">Done</button>`);
+}
+function showPayNow(o) {
+  showPanel(`<h2>Pay with PayNow</h2>
+    <p class="sub">Scan with your banking app. The amount and reference are already filled in.</p>
+    <img class="qr" src="${esc(o.qr)}" alt="PayNow QR code for S$${esc(o.amount)}">
+    <p class="facts"><b>S$${esc(o.amount)}</b> to ${esc(o.payNowMobile)}<br>Reference <b>${esc(o.reference)}</b></p>
+    <div class="row"><label for="bank-ref">Bank transaction reference (optional)</label><input id="bank-ref" maxlength="120"></div>
+    <p class="err" id="pay-err" role="alert"></p>
+    <button class="btn" type="button" id="paid-btn">I've paid</button>`);
+  $('paid-btn').onclick = async () => {
+    const btn = $('paid-btn');
+    btn.disabled = true; btn.textContent = 'Confirming…';
+    try {
+      await api(`/api/decision-reading/${encodeURIComponent(o.reference)}/paynow-confirm`, { bankReference: $('bank-ref').value.trim() });
+      showDone('Thank you', `Once we've confirmed your transfer, your reading is written and emailed to you, within 24 hours. Your reference is ${o.reference}.`);
+    } catch (err) {
+      $('pay-err').textContent = err.message;
+      btn.disabled = false; btn.textContent = "I've paid";
+    }
+  };
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const v = id => $(id).value.trim();
+  const [y, m, d] = v('dob').split('-');
+  if (!v('name') || !$('email').checkValidity() || !v('email') || !y || !v('gender')) {
+    $('err').textContent = 'Please fill in your name, a valid email, birth date and gender.';
+    return;
+  }
+  $('err').textContent = '';
+  const buy = $('buy');
+  buy.disabled = true; buy.textContent = 'One moment…';
+
+  sessionStorage.removeItem('gg-last-order');
+  const request = api('/api/destiny-reading', {
+    name: v('name'), email: v('email'), phone: v('phone'),
+    birthYear: y, birthMonth: +m, birthDay: +d, birthTime: v('tob'),
+    gender: v('gender'), language: v('lang'),
+    paymentMethod: document.querySelector('input[name=pay]:checked').value,
+  });
+  const reveal = reduced ? Promise.resolve() : playReveal();
+
+  let order;
+  try {
+    order = await request;
+  } catch (err) {
+    stopReveal();
+    open();
+    $('err').textContent = err.message;
+    buy.disabled = false; buy.textContent = 'Purchase · S$10';
+    return;
+  }
+  await reveal;
+  buy.disabled = false; buy.textContent = 'Purchase · S$10';
+
+  if (order.method === 'stripe') {
+    $('reveal-status').textContent = 'Opening secure checkout…';
+    location.href = order.checkoutUrl;
+  } else {
+    stopReveal();
+    showPayNow(order);
+  }
+};
+
+let finishReveal = () => {};
+function playReveal() {
+  const r = $('reveal'), vid = $('reveal-video');
+  $('reveal-status').textContent = '';
+  r.classList.add('on');
+  body.classList.remove('open');
+  for (let i = 0; i < 28; i++) {
+    const b = document.createElement('i');
+    b.className = 'burst';
+    const a = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 180;
+    b.style.setProperty('--x', Math.cos(a) * dist + 'px');
+    b.style.setProperty('--y', Math.sin(a) * dist + 'px');
+    b.style.animationDelay = Math.random() * .3 + 's';
+    r.appendChild(b);
+  }
+  vid.currentTime = 0;
+  vid.play().catch(() => {});
+  return new Promise(resolve => {
+    finishReveal = () => { $('reveal-status').textContent = 'Preparing your reading…'; resolve(); };
+    vid.onended = finishReveal;
+    setTimeout(finishReveal, 6500); // if the video can't play
+  });
+}
+function stopReveal() {
+  const r = $('reveal');
+  r.classList.remove('on');
+  r.querySelectorAll('.burst').forEach(b => b.remove());
+  $('reveal-video').pause();
+}
+$('skip').onclick = () => finishReveal();
+
+// "Ask my question · S$49" button in a Destiny Reading email lands here with ?ask=<order ref>
+function showAsk(ref) {
+  showPanel(`<h2>Ask Your Questions</h2>
+    <p class="sub">Your chart is already on file. Ask up to three questions; the more specific, the sharper the reading.</p>
+    <form id="ask-form" novalidate>
+      <div class="row"><label for="q1">Question 1</label>
+        <textarea id="q1" class="q" maxlength="600" required placeholder="e.g. Should I accept the job offer in Kuala Lumpur, or stay another year?"></textarea></div>
+      <div class="row"><label for="q2">Question 2 (optional)</label>
+        <textarea id="q2" class="q" maxlength="600" placeholder="e.g. Is this a good year to start a family?"></textarea></div>
+      <div class="row"><label for="q3">Question 3 (optional)</label>
+        <textarea id="q3" class="q" maxlength="600" placeholder="e.g. Which kind of work suits me best?"></textarea></div>
+      <div class="row"><label for="wa">Your WhatsApp number</label>
+        <input id="wa" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+65 8123 4567"></div>
+      <p class="hint">Our master will reply to you personally on WhatsApp within 24 hours of payment.</p>
+      <p class="err" id="ask-err" role="alert"></p>
+      <button class="btn" type="submit" id="ask-btn">Continue to payment · S$49</button>
+    </form>`);
+  $('ask-form').onsubmit = async e => {
+    e.preventDefault();
+    const questions = [...document.querySelectorAll('#ask-form .q')].map(t => t.value.trim()).filter(Boolean);
+    if (!questions.length || questions.some(q => q.length < 5)) { $('ask-err').textContent = 'Please write at least one question, a few words each.'; return; }
+    const phone = $('wa').value.trim();
+    if (!/^\+?[\d\s()-]{8,20}$/.test(phone)) { $('ask-err').textContent = 'Please enter your WhatsApp number, e.g. +65 8123 4567.'; return; }
+    const btn = $('ask-btn');
+    btn.disabled = true; btn.textContent = 'One moment…';
+    try {
+      const o = await api(`/api/destiny-reading/${encodeURIComponent(ref)}/question`, { questions, phone });
+      sessionStorage.setItem('gg-last-order', 'question');
+      body.classList.remove('panel-open');
+      if (!reduced) await playReveal();
+      $('reveal-status').textContent = 'Opening secure checkout…';
+      location.href = o.checkoutUrl;
+    } catch (err) {
+      stopReveal();
+      body.classList.add('panel-open');
+      $('ask-err').textContent = err.message;
+      btn.disabled = false; btn.textContent = 'Continue to payment · S$49';
+    }
+  };
+}
+
+// Back from Stripe Checkout
+const q = new URLSearchParams(location.search);
+if (q.get('ask')) {
+  showAsk(q.get('ask'));
+} else if (q.get('paid') === '1') {
+  // The S$49 link redirects with &q=1; the session flag covers a redirect without it.
+  if (q.get('q') === '1' || sessionStorage.getItem('gg-last-order') === 'question') {
+    sessionStorage.removeItem('gg-last-order');
+    showDone('Your questions are with our master', 'Payment received. Our master will reply to you personally on WhatsApp within 24 hours.');
+  } else {
+    showDone('Your destiny is being written', 'Payment received. Your reading will arrive in your inbox within the hour. If you don\'t see it, check your spam folder.');
+  }
+  history.replaceState({}, '', location.pathname);
+} else if (q.get('cancelled') === '1') {
+  open();
+  $('err').textContent = 'Payment was cancelled. You can try again whenever you\'re ready.';
+  history.replaceState({}, '', location.pathname);
+}
+</script>
+</body>
+</html>

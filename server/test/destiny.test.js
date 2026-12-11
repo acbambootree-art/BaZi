@@ -1,0 +1,192 @@
+'use strict';
+// S$10 Destiny Reading: order hour mapping, per-order report variety, and paid-order fulfillment.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'destiny-')), 'test.db');
+delete process.env.RESEND_API_KEY; // emails log to console instead of sending
+process.env.ANTHROPIC_API_KEY = 'test-key'; // generation itself is stubbed below
+
+const { _internal: { timeToBranch } } = require('../routes/decisionReading');
+const llm = require('../services/llm');
+const { fulfillOrder } = require('../services/fulfillment');
+const { getDb } = require('../db/init');
+const { _internal: { upsellBlock } } = require('../services/email');
+
+test('birth time maps to the right hour branch', () => {
+  assert.strictEqual(timeToBranch('23:30'), 0); // 子 starts 23:00
+  assert.strictEqual(timeToBranch('00:59'), 0);
+  assert.strictEqual(timeToBranch('01:00'), 1); // 丑
+  assert.strictEqual(timeToBranch('12:15'), 6); // 午
+  assert.strictEqual(timeToBranch('22:59'), 11); // 亥
+  assert.strictEqual(timeToBranch(''), null);
+  assert.strictEqual(timeToBranch('25:00'), null);
+});
+
+test('reports vary across orders but are stable per order', () => {
+  const { pickDestinyVariant, DESTINY_LENSES } = llm._internal;
+  const a = pickDestinyVariant('DST-0A1B2C3D');
+  assert.deepStrictEqual(pickDestinyVariant('DST-0A1B2C3D'), a);
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) {
+    const v = pickDestinyVariant('DST-' + i.toString(16).padStart(8, '0'));
+    seen.add(v.lens.key + '|' + v.spotlight);
+  }
+  assert.strictEqual(new Set([...seen].map(k => k.split('|')[0])).size, DESTINY_LENSES.length);
+  assert.ok(seen.size >= 20, `only ${seen.size} lens/spotlight combinations used`);
+});
+
+test('a paid destiny order is generated with year-ahead facts and delivered', async () => {
+  let call;
+  llm.generateDestinyReading = async (who, facts) => { call = { who, facts }; return { text: '## Hello\n\nA reading.', model: 'stub' }; };
+  llm.generateDecisionReading = async () => { throw new Error('wrong generator'); };
+
+  const db = getDb();
+  db.prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
+      birth_year, birth_month, birth_day, birth_hour, gender, amount_cents, currency, payment_method, payment_status)
+    VALUES ('DST-TEST0001', 'destiny', 'Mei', 'mei@example.com', '', 'en', 1990, 5, 20, 4, 'female', 1000, 'SGD', 'paynow', 'paid')`).run();
+
+  const result = await fulfillOrder('DST-TEST0001');
+  assert.deepStrictEqual(result, { delivered: true });
+  assert.strictEqual(call.who.reference, 'DST-TEST0001');
+  assert.ok(call.facts.outlook.year >= 2026);
+  assert.match(call.facts.outlook.annualPillar.ganZhi, /^..$/);
+  const row = db.prepare("SELECT * FROM decision_readings WHERE reference = 'DST-TEST0001'").get();
+  assert.ok(row.delivered_at);
+  assert.strictEqual(row.reading_text, '## Hello\n\nA reading.');
+});
+
+test('an unpaid destiny order is never fulfilled', async () => {
+  getDb().prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
+      birth_year, birth_month, birth_day, gender, amount_cents, currency, payment_method, payment_status)
+    VALUES ('DST-TEST0002', 'destiny', 'Raj', 'raj@example.com', '', 'en', 1985, 1, 2, 'male', 1000, 'SGD', 'paynow', 'paynow_claimed')`).run();
+  assert.deepStrictEqual(await fulfillOrder('DST-TEST0002'), { skipped: 'not_paid' });
+});
+
+test('the delivered email invites the S$49 question reading for this order', () => {
+  const html = upsellBlock({ reference: 'DST-ABCD1234' });
+  assert.match(html, /S\$49/);
+  assert.match(html, /\/promo\?ask=DST-ABCD1234/);
+});
+
+// ── Card payment via the Stripe Payment Link + webhook ──
+const express = require('express');
+const Stripe = require('stripe');
+const { router, stripeWebhook } = require('../routes/decisionReading');
+
+async function withServer(fn) {
+  const app = express();
+  app.post('/api/stripe-webhook', express.raw({ type: 'application/json' }), stripeWebhook);
+  app.use(express.json());
+  app.use('/api', router);
+  const server = app.listen(0);
+  try { return await fn(`http://127.0.0.1:${server.address().port}`); } finally { server.close(); }
+}
+
+const ORDER = { name: 'Ana', email: 'ana@example.com', birthYear: 1992, birthMonth: 3, birthDay: 9,
+  birthTime: '23:15', gender: 'female', language: 'en', paymentMethod: 'stripe' };
+
+function sendWebhook(base, session) {
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const payload = JSON.stringify({ id: 'evt_1', object: 'event', type: 'checkout.session.completed', data: { object: session } });
+  const header = Stripe.webhooks.generateTestHeaderString({ payload, secret: 'whsec_test' });
+  return fetch(`${base}/api/stripe-webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'stripe-signature': header }, body: payload });
+}
+
+test('card orders go to the S$10 payment link, tagged with the order reference', async () => {
+  delete process.env.STRIPE_SECRET_KEY;
+  await withServer(async base => {
+    const cfg = await (await fetch(`${base}/api/payment-config`)).json();
+    assert.strictEqual(cfg.destinyCardEnabled, true);
+
+    const r = await fetch(`${base}/api/destiny-reading`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ORDER) });
+    const j = await r.json();
+    assert.strictEqual(r.status, 200, JSON.stringify(j));
+    const url = new URL(j.checkoutUrl);
+    assert.strictEqual(url.origin + url.pathname, 'https://buy.stripe.com/14A6oA5vEgYIgkmdlfbII05');
+    assert.strictEqual(url.searchParams.get('client_reference_id'), j.reference);
+    assert.strictEqual(url.searchParams.get('prefilled_email'), 'ana@example.com');
+    const row = getDb().prepare('SELECT * FROM decision_readings WHERE reference = ?').get(j.reference);
+    assert.strictEqual(row.birth_hour, 0); // 23:15 is the 子 hour
+  });
+});
+
+test('webhook: a paid S$10 session fulfils; underpaid or unpaid sessions do not', async () => {
+  const delivered = [];
+  llm.generateDestinyReading = async who => { delivered.push(who.reference); return { text: 'Reading', model: 'stub' }; };
+  const db = getDb();
+  const add = ref => db.prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
+      birth_year, birth_month, birth_day, gender, amount_cents, currency, payment_method, payment_status)
+    VALUES (?, 'destiny', 'Lee', 'lee@example.com', '', 'en', 1988, 8, 8, 'male', 1000, 'SGD', 'stripe', 'pending')`).run(ref);
+  add('DST-PAID0001'); add('DST-CHEAP001'); add('DST-WAIT0001');
+  const status = ref => db.prepare('SELECT payment_status FROM decision_readings WHERE reference = ?').get(ref).payment_status;
+
+  await withServer(async base => {
+    assert.strictEqual((await sendWebhook(base, { client_reference_id: 'DST-PAID0001', amount_total: 1000, currency: 'sgd', payment_status: 'paid' })).status, 200);
+    await sendWebhook(base, { client_reference_id: 'DST-CHEAP001', amount_total: 400, currency: 'sgd', payment_status: 'paid' });
+    await sendWebhook(base, { client_reference_id: 'DST-WAIT0001', amount_total: 1000, currency: 'sgd', payment_status: 'unpaid' });
+    const bad = await fetch(`${base}/api/stripe-webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'stripe-signature': 't=1,v1=bad' }, body: '{}' });
+    assert.strictEqual(bad.status, 400);
+  });
+  await new Promise(r => setTimeout(r, 50)); // fulfilment runs after the webhook replies
+  assert.strictEqual(status('DST-PAID0001'), 'paid');
+  assert.deepStrictEqual(delivered, ['DST-PAID0001']);
+  assert.strictEqual(status('DST-CHEAP001'), 'pending');
+  assert.strictEqual(status('DST-WAIT0001'), 'pending');
+});
+
+test('S$49 upsell: a question order is opened on the destiny chart and sent to the $49 link', async () => {
+  const db = getDb();
+  db.prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
+      birth_year, birth_month, birth_day, birth_hour, gender, amount_cents, currency, payment_method, payment_status)
+    VALUES ('DST-UPSELL01', 'destiny', 'Siti', 'siti@example.com', '', 'zh', 1995, 11, 3, 6, 'female', 1000, 'SGD', 'stripe', 'paid')`).run();
+  const post = (base, ref, questions, phone = '+65 9123 4567') => fetch(`${base}/api/destiny-reading/${ref}/question`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ questions, phone }) });
+
+  await withServer(async base => {
+    const r = await post(base, 'DST-UPSELL01', ['Should I open my own bakery next year?', '', 'Will my health improve this year?']);
+    const j = await r.json();
+    assert.strictEqual(r.status, 200, JSON.stringify(j));
+    const url = new URL(j.checkoutUrl);
+    assert.strictEqual(url.origin + url.pathname, 'https://buy.stripe.com/7sY8wIe2afUE7NQ4OJbII06');
+    assert.strictEqual(url.searchParams.get('client_reference_id'), j.reference);
+    assert.strictEqual(url.searchParams.get('prefilled_email'), 'siti@example.com');
+    const row = db.prepare('SELECT * FROM decision_readings WHERE reference = ?').get(j.reference);
+    assert.strictEqual(row.product, 'question');
+    assert.strictEqual(row.amount_cents, 4900);
+    assert.strictEqual(row.question, '1. Should I open my own bakery next year?\n\n2. Will my health improve this year?');
+    assert.deepStrictEqual([row.email, row.phone, row.language, row.birth_year, row.birth_hour], ['siti@example.com', '+65 9123 4567', 'zh', 1995, 6]);
+    assert.strictEqual((await post(base, 'DST-UPSELL01', ['Should I move abroad?'], '')).status, 400); // WhatsApp number required
+
+    assert.strictEqual((await post(base, 'DST-NOPE0000', ['Should I move abroad?'])).status, 404);
+    assert.strictEqual((await post(base, 'DST-UPSELL01', ['hi'])).status, 400);
+    assert.strictEqual((await post(base, 'DST-UPSELL01', ['', ''])).status, 400);
+    assert.strictEqual((await post(base, 'DST-UPSELL01', ['Question one?', 'Question two?', 'Question three?', 'Question four?'])).status, 400);
+    // A single question is stored as-is, without numbering
+    const one = await (await post(base, 'DST-UPSELL01', ['Should I move to Penang?'])).json();
+    assert.strictEqual(db.prepare('SELECT question FROM decision_readings WHERE reference = ?').get(one.reference).question, 'Should I move to Penang?');
+
+    // Paying only S$10 against a S$49 order does not unlock it
+    await sendWebhook(base, { client_reference_id: j.reference, amount_total: 1000, currency: 'sgd', payment_status: 'paid' });
+    assert.strictEqual(db.prepare('SELECT payment_status FROM decision_readings WHERE reference = ?').get(j.reference).payment_status, 'pending');
+  });
+});
+
+test('S$49 reading: the AI draft goes to the owner for WhatsApp, not to the customer', async () => {
+  const calls = [];
+  const fulfillment = require('../services/fulfillment');
+  llm.generateDecisionReading = async who => { calls.push(['gen', who.product]); return { text: '## Q1\n\nAnswer', model: 'stub' }; };
+  const db = getDb();
+  db.prepare(`INSERT INTO decision_readings (reference, product, name, email, phone, question, language,
+      birth_year, birth_month, birth_day, gender, amount_cents, currency, payment_method, payment_status)
+    VALUES ('GGQ-TEST0001', 'question', 'Wei', 'wei@example.com', '+65 9000 0000', '1. A?\n\n2. B?', 'en', 1991, 4, 4, 'male', 4900, 'SGD', 'stripe', 'paid')`).run();
+  const result = await fulfillment.fulfillOrder('GGQ-TEST0001');
+  assert.deepStrictEqual(result, { drafted: true });
+  assert.deepStrictEqual(calls, [['gen', 'question']]);
+  const row = db.prepare('SELECT * FROM decision_readings WHERE reference = ?').get('GGQ-TEST0001');
+  assert.strictEqual(row.reading_text, '## Q1\n\nAnswer');
+  assert.strictEqual(row.delivered_at, null); // the master marks it delivered after WhatsApp
+});

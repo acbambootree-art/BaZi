@@ -15,3 +15,4 @@ server/db/bazi.db-wal
 temple/.bake/
 temple/assets/cand/
 temple/worker/.wrangler/
+promo/gen/

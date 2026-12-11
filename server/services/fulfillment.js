@@ -18,7 +18,7 @@
 const { getDb } = require('../db/init');
 const facts = require('./facts');
 const llm = require('./llm');
-const { sendReadingDelivery, sendFulfillmentAlert } = require('./email');
+const { sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert } = require('./email');
 
 function sgToday() {
   return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
@@ -73,20 +73,36 @@ async function fulfillOrder(reference) {
         return { skipped: 'no_birth_data' };
       }
 
-      const readingFacts = facts.computeReadingFacts({
+      const birthInput = {
         birthYear: order.birth_year,
         birthMonth: order.birth_month,
         birthDay: order.birth_day,
         hourBranch: order.birth_hour == null ? -1 : order.birth_hour,
         gender: order.gender || undefined,
-      }, sgToday());
+      };
+      const readingFacts = facts.computeReadingFacts(birthInput, sgToday());
       readingFacts.today = sgToday();
 
-      const generated = await llm.generateDecisionReading({
-        name: order.name,
-        question: order.question,
-        language: order.language,
-      }, readingFacts);
+      let generated;
+      if (order.product === 'destiny') {
+        // "The year ahead": from October on, that means next year.
+        const [y, m] = sgToday().split('-').map(Number);
+        const year = m >= 10 ? y + 1 : y;
+        const mid = facts.computeReadingFacts(birthInput, `${year}-07-01`);
+        readingFacts.outlook = { year, annualPillar: mid.annualPillar, luckPillarThen: mid.currentLuckPillar };
+        generated = await llm.generateDestinyReading({
+          name: order.name,
+          language: order.language,
+          reference: order.reference,
+        }, readingFacts);
+      } else {
+        generated = await llm.generateDecisionReading({
+          name: order.name,
+          question: order.question,
+          language: order.language,
+          product: order.product,
+        }, readingFacts);
+      }
 
       readingText = generated.text;
       db.prepare(`
@@ -94,6 +110,15 @@ async function fulfillOrder(reference) {
         SET reading_text = ?, reading_model = ?, reading_generated_at = datetime('now'), updated_at = datetime('now')
         WHERE id = ?
       `).run(readingText, generated.model, order.id);
+    }
+
+    if (order.product === 'question') {
+      // Answered personally: the owner gets the draft, the master sends it on
+      // WhatsApp, then marks the order delivered in the admin page.
+      const drafted = await sendDraftToMaster(order, readingToHtml(readingText));
+      if (!drafted.success) throw new Error(drafted.error || 'draft email failed');
+      console.log(`[FULFILL] ${reference}: draft sent to owner for WhatsApp delivery`);
+      return { drafted: true };
     }
 
     const sent = await sendReadingDelivery(order, readingToHtml(readingText));

@@ -111,4 +111,29 @@ const decisionReadingRules = [
   body('chartSummary').optional({ values: 'falsy' }).isLength({ max: 2000 }),
 ];
 
-module.exports = { registerRules, resendRules, loginRules, decisionReadingRules, validate };
+// S$10 Destiny Reading from /promo: no question, but full birth data is required
+// (the reading is generated from the chart). birthTime is "HH:MM" or empty.
+const destinyReadingRules = [
+  body('name').trim().notEmpty().withMessage('Name is required')
+    .isLength({ max: 100 }).withMessage('Name must be under 100 characters'),
+  body('email').trim().notEmpty().withMessage('Email is required')
+    .isEmail().withMessage('Please enter a valid email address').normalizeEmail(),
+  body('phone').optional({ values: 'falsy' }).trim()
+    .matches(/^\+?[\d\s-]{6,20}$/).withMessage('Please enter a valid phone number'),
+  body('language').optional().isIn(['en', 'zh', 'both']).withMessage('Invalid language'),
+  body('paymentMethod').isIn(['stripe', 'paynow']).withMessage('Invalid payment method'),
+  body('birthYear').isInt({ min: 1900, max: 2100 }).withMessage('Please enter your birth date'),
+  body('birthMonth').isInt({ min: 1, max: 12 }).withMessage('Please enter your birth date'),
+  body('birthDay').isInt({ min: 1, max: 31 }).withMessage('Please enter your birth date'),
+  body('birthTime').optional({ values: 'falsy' }).matches(/^([01]?\d|2[0-3]):[0-5]\d$/).withMessage('Invalid birth time'),
+  body('gender').isIn(['male', 'female']).withMessage('Please choose a gender'),
+];
+
+// S$49 reading: one to three questions. Blank extra boxes are dropped before this runs.
+const questionRules = [
+  body('questions').isArray({ min: 1, max: 3 }).withMessage('Please write at least one question (up to three).'),
+  body('questions.*').isString().trim().isLength({ min: 5, max: 600 }).withMessage('Each question needs a few words (600 characters at most).'),
+  body('phone').trim().matches(/^\+?[\d\s()-]{8,20}$/).withMessage('Please enter your WhatsApp number, e.g. +65 8123 4567.'),
+];
+
+module.exports = { registerRules, resendRules, loginRules, decisionReadingRules, destinyReadingRules, questionRules, validate };
