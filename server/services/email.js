@@ -136,8 +136,8 @@ function questionBox(order, label = 'Your question') {
 }
 
 // Closing invitation on a Destiny Reading: the next step up is the S$49 Decision Reading.
-// The link opens the "ask your question" step on /promo for this order.
-const PROMO_URL = process.env.PROMO_URL || 'https://mingpan.live/promo';
+// The link opens the "ask your question" step on /destiny for this order.
+const PROMO_URL = process.env.PROMO_URL || 'https://mingpan.live/destiny';
 function upsellBlock(order) {
   const url = `${PROMO_URL}?ask=${encodeURIComponent(order.reference)}`;
   return `

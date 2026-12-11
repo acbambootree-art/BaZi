@@ -69,7 +69,7 @@ test('an unpaid destiny order is never fulfilled', async () => {
 test('the delivered email invites the S$49 question reading for this order', () => {
   const html = upsellBlock({ reference: 'DST-ABCD1234' });
   assert.match(html, /S\$49/);
-  assert.match(html, /\/promo\?ask=DST-ABCD1234/);
+  assert.match(html, /\/destiny\?ask=DST-ABCD1234/);
 });
 
 // ── Card payment via the Stripe Payment Link + webhook ──

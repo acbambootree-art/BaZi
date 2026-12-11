@@ -11,7 +11,7 @@ const { orderLimiter, adminLimiter } = require('../middleware/rateLimiter');
 const CURRENCY = 'SGD';
 
 // Paid products. 'decision' answers one question (S$48); 'destiny' is the
-// S$10 promo chart reading from /promo, which upsells to 'decision'.
+// S$10 promo chart reading from /destiny, which upsells to 'decision'.
 const PRODUCTS = {
   decision: {
     cents: 4800,
@@ -23,10 +23,10 @@ const PRODUCTS = {
     cents: 1000,
     name: 'Destiny Reading',
     description: 'Your Four Pillars chart read: character, five elements and the year ahead.',
-    returnPath: '/promo',
+    returnPath: '/destiny',
     // Stripe Payment Link for card payment. The order reference rides along as
     // client_reference_id, so the webhook can match the payment to the order.
-    // Its after-payment redirect is set in the Stripe dashboard: /promo?paid=1
+    // Its after-payment redirect is set in the Stripe dashboard: /destiny?paid=1
     paymentLink: process.env.STRIPE_LINK_DESTINY || 'https://buy.stripe.com/14A6oA5vEgYIgkmdlfbII05',
   },
   // The S$49 upsell offered at the end of every Destiny Reading: up to three
@@ -35,7 +35,7 @@ const PRODUCTS = {
     cents: 4900,
     name: 'Decision Reading',
     description: 'Up to three questions, read against your full chart and its timing.',
-    returnPath: '/promo',
+    returnPath: '/destiny',
     paymentLink: process.env.STRIPE_LINK_QUESTION || 'https://buy.stripe.com/7sY8wIe2afUE7NQ4OJbII06',
   },
 };
