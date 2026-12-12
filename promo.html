@@ -183,6 +183,9 @@ h1 .w:nth-child(3) { animation-delay: .85s; }
 @keyframes sweep { 0%, 55% { left: -60%; } 100% { left: 130%; } }
 @keyframes glow { 50% { box-shadow: 0 10px 44px -4px rgba(232,199,111,.9), inset 0 1px 0 rgba(255,255,255,.55); } }
 .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.anchor { margin-top: 8px; font-size: 12.5px; color: var(--text-sec); }
+.guarantee { margin-top: 12px; font-size: 13.5px; line-height: 1.4; color: var(--text); }
+.guarantee b { color: var(--gold-hi); font-weight: 600; }
 .fine { margin-top: 12px; font-size: 12.5px; color: var(--text-sec); text-shadow: var(--ink); }
 
 /* ── Bottom sheet ──────────────────────── */
@@ -291,20 +294,22 @@ fieldset { border: 0; }
 
 <main>
   <section class="card">
-    <span class="eyebrow">Limited offer<i>·</i><span class="zh-tag">八字精批</span></span>
+    <span class="eyebrow">Until CNY · 6 Feb<i>·</i><span class="zh-tag">八字精批</span></span>
     <h1><span class="w"><span class="gold-text">Your</span></span> <span class="w"><span class="gold-text">Destiny,</span></span><br><span class="w"><span class="gold-text">Revealed</span></span></h1>
     <p class="lede">A BaZi master reads the Four Pillars of your birth, and tells you what lies ahead.</p>
     <div class="panel">
       <ul class="gets">
         <li><b>命</b><span><strong>Who you really are:</strong> your Day Master and core character</span></li>
         <li><b>行</b><span><strong>Your five elements:</strong> balance, lucky colours and directions</span></li>
-        <li><b>运</b><span><strong>Your year ahead:</strong> career, wealth and love</span></li>
+        <li><b>运</b><span><strong>Your 2027 Goat Year:</strong> career, wealth and love</span></li>
       </ul>
       <div class="price">
         <span class="amt gold-text"><small>S$</small>10</span>
-        <span class="note"><b>One-time payment</b>Written report, sent to your email</span>
+        <span class="note"><b>One-time payment</b>Written report, emailed within 24 hours</span>
       </div>
+      <p class="anchor">A sit-down reading with a master usually costs S$50 or more.</p>
       <button class="btn" id="cta" type="button">Reveal my destiny</button>
+      <p class="guarantee"><b>Doesn't sound like you?</b> Full refund, no questions asked.</p>
     </div>
     <p class="fine">Card or PayNow · English or 中文</p>
     <p class="byline">A Gods &amp; Ghosts reading · mingpan.live</p>
