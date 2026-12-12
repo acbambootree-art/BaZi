@@ -208,9 +208,9 @@ test('a Destiny Reading email opens with the visual chart card and ends with the
   const f = require('../services/facts').computeReadingFacts({ birthYear: 1993, birthMonth: 8, birthDay: 14, hourBranch: 5, gender: 'female' }, '2026-12-12');
   f.outlook = { year: 2027, annualPillar: { ganZhi: '丁未', tenGod: 'Companion' } };
   const html = readingEmailHtml({ product: 'destiny', reference: 'DST-TEST', name: 'T' }, '<p>reading</p>', f);
-  for (const s of ['Your chart at a glance', '🕯️', '丁', 'Rooster', 'Monkey', 'Rabbit', 'Snake', 'helps you', 'Face South', '丁未', '28-38', '?ask=DST-TEST', 'S$49'])
+  for (const s of ['Your Chart at a Glance', 'email/header.jpg', 'email/footer.jpg', 'Your Destiny,', '🕯️', '丁', 'Rooster', 'Monkey', 'Rabbit', 'Snake', 'helps you', 'Face South', '丁未', '28-38', '?ask=DST-TEST', 'S$49'])
     assert.ok(html.includes(s), `missing ${s}`);
-  assert.ok(html.indexOf('chart at a glance') < html.indexOf('<p>reading</p>'), 'card sits above the reading');
+  assert.ok(html.indexOf('Chart at a Glance') < html.indexOf('<p>reading</p>'), 'card sits above the reading');
   assert.ok(!html.includes('<script') && !html.includes('<svg'), 'email-safe markup only');
   // A question order never gets the card.
   assert.ok(!readingEmailHtml({ product: 'question', reference: 'Q' }, '<p>x</p>', f).includes('chart at a glance'));

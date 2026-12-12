@@ -167,91 +167,86 @@ const DAY_MASTER_IMAGE = {
 };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+// Landing-page look (promo.html): night navy, metallic gold, cinnabar, thin gold borders.
+const GG = {
+  night: '#070a16', panel: '#0d1024', line: '#3a3322', gold: '#e8c76f', goldHi: '#fff1c2', goldDeep: '#a87c2c',
+  cinnabar: '#e0533a', text: '#f3ede0', sec: '#cbc3b4', mute: '#8f887c',
+  display: "'Cinzel','Trajan Pro',Georgia,'Times New Roman',serif", zh: "'Noto Serif SC','Songti SC','PingFang SC',serif",
+  ui: "'Inter',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif",
+};
+const ASSET = process.env.EMAIL_ASSET_URL || 'https://mingpan.live/email';
+const ggDivider = () => `<img src="${ASSET}/divider.jpg" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;margin:22px auto;border:0">`;
+// Round gold glyph badge + section title, like the 命 / 行 / 运 badges on the landing page.
+const ggTitle = (zh, title) => `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 14px"><tr>
+  <td style="width:34px;height:34px;border-radius:50%;border:1px solid #8a7440;background:#1a1810;text-align:center;vertical-align:middle;font-family:${GG.zh};font-size:15px;color:${GG.goldHi}">${zh}</td>
+  <td style="padding-left:10px;font-family:${GG.display};font-size:13px;letter-spacing:0.16em;text-transform:uppercase;color:${GG.gold}">${title}</td></tr></table>`;
+const ggPanel = inner => `<div style="background:${GG.panel};border:1px solid ${GG.line};border-radius:18px;padding:20px 16px;margin:0 0 14px">${inner}</div>`;
+
 function chartCard(f) {
   if (!f || !f.pillars || !f.dayMaster) return '';
-  const label = 'color:#9a9590;font-size:11px;letter-spacing:0.1em;text-transform:uppercase';
-  const box = 'background:rgba(255,255,255,0.03);border:1px solid rgba(201,164,74,0.22);border-radius:12px;padding:18px;margin:0 0 16px';
+  const small = `font-family:${GG.ui};color:${GG.mute};font-size:11px;letter-spacing:0.08em;text-transform:uppercase`;
   const dm = f.dayMaster;
   const [icon, image] = DAY_MASTER_IMAGE[dm.stem] || ['✨', ''];
   const fav = (dm.favorableElements || []).map(e => e.toLowerCase());
 
-  // 1. Day Master
-  const dayMaster = `
-    <div style="${box};text-align:center">
-      <div style="${label}">Your Day Master · 日主</div>
-      <div style="font-size:44px;line-height:1.2;margin:8px 0 2px">${icon}</div>
-      <div style="font-size:22px;color:#f1ece2;font-weight:600">${esc(dm.stem)} ${cap(dm.polarity)} ${EL[dm.element]?.en || ''}</div>
-      <div style="color:#cfcadf;font-size:14px;margin-top:4px">Your nature is ${image}. Strength: <b style="color:#e8c76f">${esc(dm.strength)}</b></div>
-    </div>`;
+  const dayMaster = ggPanel(`${ggTitle('命', 'Your Day Master')}
+    <div style="text-align:center">
+      <div style="font-size:46px;line-height:1.2">${icon}</div>
+      <div style="font-family:${GG.display};font-size:24px;color:${GG.goldHi};margin-top:4px">${esc(dm.stem)} &middot; ${cap(dm.polarity)} ${EL[dm.element]?.en || ''}</div>
+      <div style="font-family:${GG.ui};color:${GG.sec};font-size:14px;margin-top:6px">Your nature is ${image}. Strength: <b style="color:${GG.gold}">${esc(dm.strength)}</b></div>
+    </div>`);
 
-  // 2. Four Pillars (year → hour, the day column is "you")
   const cols = ['year', 'month', 'day', 'hour'].map(k => {
     const p = f.pillars[k];
-    if (!p) return `<td style="padding:10px 4px;text-align:center;color:#5c5856;font-size:12px">${cap(k)}<br>unknown</td>`;
+    if (!p) return `<td style="padding:10px 2px;text-align:center;${small}">${cap(k)}<br>unknown</td>`;
     const you = k === 'day';
-    const ch = (c, el) => `<div style="font-size:30px;line-height:1.25;color:${EL[el]?.color || '#e8e6f0'};font-family:'PingFang SC','Microsoft YaHei',serif">${esc(c)}</div>`;
-    return `<td style="padding:10px 4px;text-align:center;vertical-align:top;${you ? 'background:rgba(201,164,74,0.12);border-radius:10px' : ''}">
-      <div style="${label};${you ? 'color:#e8c76f' : ''}">${you ? 'Day · You' : cap(k)}</div>
+    const ch = (c, el) => `<div style="font-family:${GG.zh};font-size:30px;line-height:1.3;color:${EL[el]?.color || GG.text}">${esc(c)}</div>`;
+    return `<td style="padding:12px 2px;text-align:center;vertical-align:top;${you ? `background:#1c1a12;border:1px solid #8a7440;border-radius:12px` : ''}">
+      <div style="${small};${you ? `color:${GG.gold}` : ''}">${you ? 'Day &middot; You' : cap(k)}</div>
       ${ch(p.stem.zh, p.stem.element)}${ch(p.branch.zh, p.branch.element)}
-      <div style="color:#cfcadf;font-size:12px;margin-top:4px">${esc(p.branch.animal || '')}</div>
-      <div style="color:#9a9590;font-size:11px">${esc(EL[p.stem.element]?.en || '')} · ${esc(EL[p.branch.element]?.en || '')}</div>
+      <div style="font-family:${GG.ui};color:${GG.text};font-size:12px;margin-top:4px">${esc(p.branch.animal || '')}</div>
+      <div style="font-family:${GG.ui};color:${GG.mute};font-size:11px">${esc(EL[p.stem.element]?.en || '')} &middot; ${esc(EL[p.branch.element]?.en || '')}</div>
     </td>`;
   }).join('');
-  const pillars = `
-    <div style="${box}">
-      <div style="${label};text-align:center;margin-bottom:6px">Your Four Pillars · 四柱</div>
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;table-layout:fixed"><tr>${cols}</tr></table>
-    </div>`;
+  const pillars = ggPanel(`${ggTitle('柱', 'Your Four Pillars')}
+    <table role="presentation" width="100%" cellspacing="4" cellpadding="0" style="table-layout:fixed"><tr>${cols}</tr></table>`);
 
-  // 3. Five elements bar chart
   const fe = f.fiveElements || {};
   const max = Math.max(...Object.values(fe), 0.1);
   const rows = ['wood', 'fire', 'earth', 'metal', 'water'].map(k => {
     const v = fe[k] || 0, pct = Math.max(3, Math.round((v / max) * 100)), good = fav.includes(k);
     return `<tr>
-      <td style="width:82px;padding:5px 8px 5px 0;color:#e8e6f0;font-size:13px;white-space:nowrap">${EL[k].zh} ${EL[k].en}</td>
-      <td style="padding:5px 0"><div style="background:rgba(255,255,255,0.06);border-radius:6px"><div style="width:${pct}%;height:14px;border-radius:6px;background:${EL[k].color}"></div></div></td>
-      <td style="width:86px;padding:5px 0 5px 8px;font-size:12px;white-space:nowrap;color:${good ? '#7fd394' : '#9a9590'}">${v.toFixed(1)} ${good ? '✓ helps you' : ''}</td>
+      <td style="width:78px;padding:6px 8px 6px 0;font-family:${GG.ui};color:${GG.text};font-size:13px;white-space:nowrap"><span style="font-family:${GG.zh}">${EL[k].zh}</span> ${EL[k].en}</td>
+      <td style="padding:6px 0"><div style="background:#1a1d33;border-radius:7px"><div style="width:${pct}%;height:14px;border-radius:7px;background:${EL[k].color}"></div></div></td>
+      <td style="width:84px;padding:6px 0 6px 8px;font-family:${GG.ui};font-size:12px;white-space:nowrap;color:${good ? '#8fe0a3' : GG.mute}">${v.toFixed(1)}${good ? ' &#10003; helps you' : ''}</td>
     </tr>`;
   }).join('');
-  const elements = `
-    <div style="${box}">
-      <div style="${label};text-align:center;margin-bottom:10px">Your five elements · 五行</div>
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>
-      <div style="color:#9a9590;font-size:12px;margin-top:8px;text-align:center">✓ = the elements that strengthen you</div>
-    </div>`;
+  const elements = ggPanel(`${ggTitle('行', 'Your Five Elements')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>`);
 
-  // 4. Lucky colours + directions (from the favourable elements)
   const luck = fav.filter(k => EL[k]).map(k => `
       <td style="padding:6px;text-align:center;vertical-align:top">
-        <div style="width:40px;height:40px;border-radius:50%;margin:0 auto 6px;background:${EL[k].swatch};border:2px solid rgba(255,255,255,0.15)"></div>
-        <div style="color:#f1ece2;font-size:13px">${EL[k].lucky}</div>
-        <div style="color:#9a9590;font-size:12px">Face ${EL[k].dir}</div>
+        <div style="width:44px;height:44px;border-radius:50%;margin:0 auto 8px;background:${EL[k].swatch};border:2px solid #8a7440"></div>
+        <div style="font-family:${GG.ui};color:${GG.text};font-size:13px">${EL[k].lucky}</div>
+        <div style="font-family:${GG.ui};color:${GG.mute};font-size:12px">Face ${EL[k].dir}</div>
       </td>`).join('');
-  const lucky = luck ? `
-    <div style="${box}">
-      <div style="${label};text-align:center;margin-bottom:8px">Your lucky colours &amp; directions</div>
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${luck}</tr></table>
-    </div>` : '';
+  const lucky = luck ? ggPanel(`${ggTitle('福', 'Lucky Colours &amp; Directions')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${luck}</tr></table>`) : '';
 
-  // 5. Timeline: this decade + the year ahead
   const lp = f.currentLuckPillar, yr = f.outlook;
-  const step = (title, big, sub) => `<td style="padding:8px;text-align:center;vertical-align:top;width:50%">
-      <div style="${label}">${title}</div>
-      <div style="font-size:24px;color:#e8c76f;margin:6px 0 2px;font-family:'PingFang SC','Microsoft YaHei',serif">${esc(big)}</div>
-      <div style="color:#cfcadf;font-size:13px">${sub}</div></td>`;
-  const timeline = lp || yr ? `
-    <div style="${box}">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-        ${lp ? step('Your decade now', lp.ganZhi, `Age ${esc(lp.ages)} · ${esc(lp.tenGod)}`) : ''}
-        ${yr && yr.annualPillar ? step(`The year ${yr.year}`, yr.annualPillar.ganZhi, esc(yr.annualPillar.tenGod || '')) : ''}
-      </tr></table>
-    </div>` : '';
+  const step = (title, big, sub) => `<td style="padding:6px;text-align:center;vertical-align:top;width:50%">
+      <div style="${small}">${title}</div>
+      <div style="font-family:${GG.zh};font-size:28px;color:${GG.gold};margin:6px 0 2px">${esc(big)}</div>
+      <div style="font-family:${GG.ui};color:${GG.sec};font-size:13px">${sub}</div></td>`;
+  const timeline = lp || (yr && yr.annualPillar) ? ggPanel(`${ggTitle('运', 'Your Timing')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+      ${lp ? step('Your decade now', lp.ganZhi, `Age ${esc(lp.ages)} &middot; ${esc(lp.tenGod)}`) : ''}
+      ${yr && yr.annualPillar ? step(`The year ${yr.year}`, yr.annualPillar.ganZhi, esc(yr.annualPillar.tenGod || '')) : ''}
+    </tr></table>`) : '';
 
-  return `<div style="margin:0 0 26px">
-    <div style="color:#c9a44a;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;text-align:center;margin:0 0 14px">Your chart at a glance</div>
+  return `<div style="margin:0 0 6px">
+    <div style="font-family:${GG.display};color:${GG.gold};font-size:14px;letter-spacing:0.2em;text-transform:uppercase;text-align:center;margin:0 0 16px">Your Chart at a Glance</div>
     ${dayMaster}${pillars}${elements}${lucky}${timeline}
-    <div style="color:#9a9590;font-size:13px;text-align:center;margin-top:4px">Your full reading follows below ↓</div>
   </div>`;
 }
 
@@ -358,15 +353,57 @@ async function sendOrderConfirmation(order) {
  * The owner is BCC'd so every auto-generated reading can be spot-checked.
  */
 // The reading email's HTML. chartFacts (Destiny Readings) adds the visual chart card on top.
+// The S$10 Destiny Reading: full Gods & Ghosts look (art header, chart card, gold button, lantern footer).
+function destinyEmailHtml(order, readingHtml, chartFacts) {
+  const first = String(order.name || '').split(',').pop().trim();
+  // Restyle the reading's markup (from fulfillment's readingToHtml) into the landing-page look.
+  const body = readingHtml
+    .replace(/<h3 style="[^"]*">/g, `<h3 style="font-family:${GG.display};color:${GG.gold};font-size:18px;font-weight:600;letter-spacing:0.06em;margin:30px 0 12px"><span style="color:${GG.cinnabar};font-size:12px;vertical-align:middle">&#9670;</span>&nbsp; `)
+    .replace(/<hr[^>]*>/g, ggDivider())
+    .replace(/<p style="margin:0 0 14px;font-size:15px;line-height:1.75;color:#e8e6f0">/g, `<p style="margin:0 0 16px;font-family:${GG.ui};font-size:16px;line-height:1.75;color:${GG.text}">`)
+    .replace(/<strong>/g, `<strong style="color:${GG.goldHi}">`);
+  const url = `${PROMO_URL}?ask=${encodeURIComponent(order.reference)}`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"></head>
+<body style="margin:0;padding:0;background:${GG.night}">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${GG.night}" bgcolor="${GG.night}"><tr><td align="center" style="padding:0">
+<div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text}">
+  <img src="${ASSET}/header.jpg" width="600" alt="Gods &amp; Ghosts" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+  <div style="padding:0 22px">
+    <div style="text-align:center;margin-top:-8px">
+      <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
+      <div style="display:inline-block;margin-top:12px;padding:6px 14px;border:1px solid #6b5a33;border-radius:999px;font-family:${GG.ui};font-size:11px;letter-spacing:0.14em;color:${GG.sec};text-transform:uppercase"><span style="color:${GG.cinnabar}">&#9679;</span>&nbsp; Destiny Reading &middot; <span style="font-family:${GG.zh};letter-spacing:0.2em">八字精批</span></div>
+      <h1 style="font-family:${GG.display};font-size:34px;line-height:1.15;font-weight:700;color:${GG.gold};margin:16px 0 6px;letter-spacing:0.02em">Your Destiny,<br>Revealed</h1>
+      ${first ? `<div style="font-family:Georgia,serif;font-style:italic;color:${GG.sec};font-size:17px">Read for ${esc(first)}</div>` : ''}
+    </div>
+    ${ggDivider()}
+    ${chartCard(chartFacts)}
+    ${ggDivider()}
+    <div style="font-family:${GG.display};color:${GG.gold};font-size:14px;letter-spacing:0.2em;text-transform:uppercase;text-align:center;margin:0 0 6px">Your Full Reading</div>
+    ${body}
+    ${ggDivider()}
+    <div style="background:${GG.panel};border:1px solid #8a7440;border-radius:18px;padding:26px 20px;text-align:center">
+      <div style="font-family:${GG.ui};color:${GG.cinnabar};font-size:11px;letter-spacing:0.16em;text-transform:uppercase">Go deeper &middot; <span style="font-family:${GG.zh}">一事一断</span></div>
+      <div style="font-family:${GG.display};color:${GG.goldHi};font-size:21px;margin:10px 0 8px">Ask the question your chart is hinting at</div>
+      <div style="font-family:${GG.ui};color:${GG.sec};font-size:14px;line-height:1.6;margin-bottom:20px">Up to three questions, each read against your full chart and its timing. Our master answers you personally on WhatsApp within 24 hours.</div>
+      <a href="${url}" style="display:inline-block;padding:17px 30px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:14px;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none">Ask up to 3 questions &middot; S$49</a>
+    </div>
+    <p style="font-family:${GG.ui};color:${GG.mute};font-size:13px;line-height:1.7;text-align:center;margin:26px 0 0">Anything unclear? Just reply to this email and we'll help.<br>Order reference ${esc(order.reference)}</p>
+  </div>
+  <img src="${ASSET}/footer.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:18px">
+  <div style="font-family:Georgia,serif;font-style:italic;color:${GG.sec};font-size:15px;text-align:center;padding:4px 20px 28px">The stars incline, they do not compel.<br><span style="font-family:${GG.ui};font-style:normal;color:${GG.mute};font-size:12px">Gods &amp; Ghosts &middot; mingpan.live</span></div>
+</div>
+</td></tr></table></body></html>`;
+}
+
 function readingEmailHtml(order, readingHtml, chartFacts) {
+  if (isDestiny(order)) return destinyEmailHtml(order, readingHtml, chartFacts);
   return `
   <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:620px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:36px;border-radius:14px">
     ${brandHeader(order)}
     <h2 style="color:#c9a44a;margin:0 0 18px;text-align:center">Your ${productName(order)}</h2>
     ${questionBox(order)}
-    ${isDestiny(order) ? chartCard(chartFacts) : ''}
     ${readingHtml}
-    ${isDestiny(order) ? upsellBlock(order) : ''}
     <p style="color:#9a9590;font-size:13px;line-height:1.7;margin-top:26px">
       If anything in this reading is unclear, just reply to this email — we're happy to clarify.
     </p>
