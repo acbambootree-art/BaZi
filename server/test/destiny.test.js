@@ -14,7 +14,7 @@ const { _internal: { timeToBranch } } = require('../routes/decisionReading');
 const llm = require('../services/llm');
 const { fulfillOrder } = require('../services/fulfillment');
 const { getDb } = require('../db/init');
-const { _internal: { upsellBlock } } = require('../services/email');
+const { _internal: { upsellBlock, resendSend } } = require('../services/email');
 
 test('birth time maps to the right hour branch', () => {
   assert.strictEqual(timeToBranch('23:30'), 0); // 子 starts 23:00
@@ -189,4 +189,17 @@ test('S$49 reading: the AI draft goes to the owner for WhatsApp, not to the cust
   const row = db.prepare('SELECT * FROM decision_readings WHERE reference = ?').get('GGQ-TEST0001');
   assert.strictEqual(row.reading_text, '## Q1\n\nAnswer');
   assert.strictEqual(row.delivered_at, null); // the master marks it delivered after WhatsApp
+});
+
+test('a send Resend rejects counts as a failure, and the test sender never emails a customer', async () => {
+  let calls = 0;
+  const rejecting = { emails: { send: async () => { calls++; return { data: null, error: { message: 'domain not verified' } }; } } };
+  const ok = { emails: { send: async () => { calls++; return { data: { id: 'e1' }, error: null }; } } };
+  const owner = process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com';
+
+  await assert.rejects(resendSend(rejecting, { from: 'G <hi@mingpan.live>', to: ['a@b.com'] }), /domain not verified/);
+  await assert.rejects(resendSend(ok, { from: 'G <onboarding@resend.dev>', to: ['customer@gmail.com'], bcc: [owner] }), /test sender/);
+  assert.strictEqual(calls, 1, 'the test-sender send must be refused before calling Resend');
+  assert.strictEqual((await resendSend(ok, { from: 'G <onboarding@resend.dev>', to: [owner] })).data.id, 'e1');
+  assert.strictEqual((await resendSend(ok, { from: 'G <hi@mingpan.live>', to: ['customer@gmail.com'] })).data.id, 'e1');
 });

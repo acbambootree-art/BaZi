@@ -11,6 +11,22 @@ function getResend() {
   return resend;
 }
 
+// Resend's SDK (v4) does not throw when it rejects a send: it returns { error }.
+// Turn that into a throw, so callers' catch blocks see the failure instead of
+// marking a reading delivered. Also refuse to email a customer from Resend's
+// test sender (@resend.dev), which only reaches the Resend account owner.
+async function resendSend(client, payload) {
+  const owner = (process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com').toLowerCase();
+  const sender = String(payload.from).match(/<([^>]+)>/)?.[1] || String(payload.from);
+  const customers = (payload.to || []).filter(a => String(a).toLowerCase() !== owner);
+  if (sender.endsWith('@resend.dev') && customers.length) {
+    throw new Error(`not sent: ${sender} is Resend's test sender and cannot reach customers. Set RESEND_FROM_EMAIL to an address on a verified domain.`);
+  }
+  const result = await client.emails.send(payload);
+  if (result?.error) throw new Error(`Resend rejected the send: ${result.error.message || JSON.stringify(result.error)}`);
+  return result;
+}
+
 // Brand medallion for email headers. Email clients don't render SVG and often
 // block data URIs, so reference a hosted PNG. The icon's dark background matches
 // the emails' near-black cards, so it reads as just the gold emblem.
@@ -50,7 +66,7 @@ async function sendVerificationEmail({ to, name, token }) {
   }
 
   try {
-    const result = await client.emails.send({
+    const result = await resendSend(client, {
       from: `BaZi Calculator <${fromEmail}>`,
       to: [to],
       subject: 'Verify your Purpose-Star Astrology account',
@@ -79,7 +95,7 @@ async function sendEmail({ to, subject, html, replyTo, from = 'Purpose-Star Astr
   }
 
   try {
-    const result = await client.emails.send({
+    const result = await resendSend(client, {
       from: `${from} <${fromEmail}>`,
       to: [to],
       subject,
@@ -265,7 +281,7 @@ async function sendReadingDelivery(order, readingHtml) {
   }
 
   try {
-    const result = await client.emails.send({
+    const result = await resendSend(client, {
       from: `${fromName(order)} <${fromEmail}>`,
       to: [order.email],
       bcc: [bcc],
@@ -322,4 +338,4 @@ async function sendFulfillmentAlert(order, reason) {
   });
 }
 
-module.exports = { _internal: { upsellBlock, questionBox }, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };
+module.exports = { _internal: { upsellBlock, questionBox, resendSend }, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };
