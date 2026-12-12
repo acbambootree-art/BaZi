@@ -66,13 +66,16 @@ async function fulfillOrder(reference) {
 
   try {
     let readingText = order.reading_text;
-
-    if (!readingText) {
-      if (!order.birth_year || !order.birth_month || !order.birth_day) {
+    if (!order.birth_year || !order.birth_month || !order.birth_day) {
+      if (!readingText) {
         await sendFulfillmentAlert(order, 'The order has no birth data, so the reading could not be auto-generated. Please write it manually.');
         return { skipped: 'no_birth_data' };
       }
+    }
 
+    // Chart facts feed the AI and, for a Destiny Reading, the visual chart card in the email.
+    let readingFacts = null;
+    if (order.birth_year && order.birth_month && order.birth_day) {
       const birthInput = {
         birthYear: order.birth_year,
         birthMonth: order.birth_month,
@@ -80,16 +83,20 @@ async function fulfillOrder(reference) {
         hourBranch: order.birth_hour == null ? -1 : order.birth_hour,
         gender: order.gender || undefined,
       };
-      const readingFacts = facts.computeReadingFacts(birthInput, sgToday());
+      readingFacts = facts.computeReadingFacts(birthInput, sgToday());
       readingFacts.today = sgToday();
-
-      let generated;
       if (order.product === 'destiny') {
         // "The year ahead": from October on, that means next year.
         const [y, m] = sgToday().split('-').map(Number);
         const year = m >= 10 ? y + 1 : y;
         const mid = facts.computeReadingFacts(birthInput, `${year}-07-01`);
         readingFacts.outlook = { year, annualPillar: mid.annualPillar, luckPillarThen: mid.currentLuckPillar };
+      }
+    }
+
+    if (!readingText) {
+      let generated;
+      if (order.product === 'destiny') {
         generated = await llm.generateDestinyReading({
           name: order.name,
           language: order.language,
@@ -121,7 +128,7 @@ async function fulfillOrder(reference) {
       return { drafted: true };
     }
 
-    const sent = await sendReadingDelivery(order, readingToHtml(readingText));
+    const sent = await sendReadingDelivery(order, readingToHtml(readingText), readingFacts);
     if (!sent.success) throw new Error(sent.error || 'email send failed');
 
     db.prepare("UPDATE decision_readings SET delivered_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")

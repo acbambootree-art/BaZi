@@ -151,6 +151,110 @@ function questionBox(order, label = 'Your question') {
     </div>`;
 }
 
+// ─── Visual chart card (top of a Destiny Reading) ────────────
+// Email-safe: tables + inline styles only (no SVG, no scripts), so it renders in Gmail/Outlook.
+const EL = {
+  wood: { en: 'Wood', zh: '木', color: '#4caf6a', lucky: 'Green', swatch: '#4caf6a', dir: 'East' },
+  fire: { en: 'Fire', zh: '火', color: '#e0553b', lucky: 'Red & orange', swatch: '#e0553b', dir: 'South' },
+  earth: { en: 'Earth', zh: '土', color: '#c08a4a', lucky: 'Yellow & brown', swatch: '#d9a441', dir: 'Centre' },
+  metal: { en: 'Metal', zh: '金', color: '#c9ccd4', lucky: 'White & gold', swatch: '#f1ece2', dir: 'West' },
+  water: { en: 'Water', zh: '水', color: '#3f7fd1', lucky: 'Blue & black', swatch: '#3f7fd1', dir: 'North' },
+};
+const DAY_MASTER_IMAGE = {
+  甲: ['🌳', 'a tall tree'], 乙: ['🌿', 'a flowering vine'], 丙: ['☀️', 'the sun'], 丁: ['🕯️', 'a candle flame'],
+  戊: ['⛰️', 'a mountain'], 己: ['🌾', 'fertile fields'], 庚: ['⚔️', 'raw iron, a blade'], 辛: ['💎', 'a polished jewel'],
+  壬: ['🌊', 'the ocean'], 癸: ['🌧️', 'rain and mist'],
+};
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function chartCard(f) {
+  if (!f || !f.pillars || !f.dayMaster) return '';
+  const label = 'color:#9a9590;font-size:11px;letter-spacing:0.1em;text-transform:uppercase';
+  const box = 'background:rgba(255,255,255,0.03);border:1px solid rgba(201,164,74,0.22);border-radius:12px;padding:18px;margin:0 0 16px';
+  const dm = f.dayMaster;
+  const [icon, image] = DAY_MASTER_IMAGE[dm.stem] || ['✨', ''];
+  const fav = (dm.favorableElements || []).map(e => e.toLowerCase());
+
+  // 1. Day Master
+  const dayMaster = `
+    <div style="${box};text-align:center">
+      <div style="${label}">Your Day Master · 日主</div>
+      <div style="font-size:44px;line-height:1.2;margin:8px 0 2px">${icon}</div>
+      <div style="font-size:22px;color:#f1ece2;font-weight:600">${esc(dm.stem)} ${cap(dm.polarity)} ${EL[dm.element]?.en || ''}</div>
+      <div style="color:#cfcadf;font-size:14px;margin-top:4px">Your nature is ${image}. Strength: <b style="color:#e8c76f">${esc(dm.strength)}</b></div>
+    </div>`;
+
+  // 2. Four Pillars (year → hour, the day column is "you")
+  const cols = ['year', 'month', 'day', 'hour'].map(k => {
+    const p = f.pillars[k];
+    if (!p) return `<td style="padding:10px 4px;text-align:center;color:#5c5856;font-size:12px">${cap(k)}<br>unknown</td>`;
+    const you = k === 'day';
+    const ch = (c, el) => `<div style="font-size:30px;line-height:1.25;color:${EL[el]?.color || '#e8e6f0'};font-family:'PingFang SC','Microsoft YaHei',serif">${esc(c)}</div>`;
+    return `<td style="padding:10px 4px;text-align:center;vertical-align:top;${you ? 'background:rgba(201,164,74,0.12);border-radius:10px' : ''}">
+      <div style="${label};${you ? 'color:#e8c76f' : ''}">${you ? 'Day · You' : cap(k)}</div>
+      ${ch(p.stem.zh, p.stem.element)}${ch(p.branch.zh, p.branch.element)}
+      <div style="color:#cfcadf;font-size:12px;margin-top:4px">${esc(p.branch.animal || '')}</div>
+      <div style="color:#9a9590;font-size:11px">${esc(EL[p.stem.element]?.en || '')} · ${esc(EL[p.branch.element]?.en || '')}</div>
+    </td>`;
+  }).join('');
+  const pillars = `
+    <div style="${box}">
+      <div style="${label};text-align:center;margin-bottom:6px">Your Four Pillars · 四柱</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;table-layout:fixed"><tr>${cols}</tr></table>
+    </div>`;
+
+  // 3. Five elements bar chart
+  const fe = f.fiveElements || {};
+  const max = Math.max(...Object.values(fe), 0.1);
+  const rows = ['wood', 'fire', 'earth', 'metal', 'water'].map(k => {
+    const v = fe[k] || 0, pct = Math.max(3, Math.round((v / max) * 100)), good = fav.includes(k);
+    return `<tr>
+      <td style="width:82px;padding:5px 8px 5px 0;color:#e8e6f0;font-size:13px;white-space:nowrap">${EL[k].zh} ${EL[k].en}</td>
+      <td style="padding:5px 0"><div style="background:rgba(255,255,255,0.06);border-radius:6px"><div style="width:${pct}%;height:14px;border-radius:6px;background:${EL[k].color}"></div></div></td>
+      <td style="width:86px;padding:5px 0 5px 8px;font-size:12px;white-space:nowrap;color:${good ? '#7fd394' : '#9a9590'}">${v.toFixed(1)} ${good ? '✓ helps you' : ''}</td>
+    </tr>`;
+  }).join('');
+  const elements = `
+    <div style="${box}">
+      <div style="${label};text-align:center;margin-bottom:10px">Your five elements · 五行</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>
+      <div style="color:#9a9590;font-size:12px;margin-top:8px;text-align:center">✓ = the elements that strengthen you</div>
+    </div>`;
+
+  // 4. Lucky colours + directions (from the favourable elements)
+  const luck = fav.filter(k => EL[k]).map(k => `
+      <td style="padding:6px;text-align:center;vertical-align:top">
+        <div style="width:40px;height:40px;border-radius:50%;margin:0 auto 6px;background:${EL[k].swatch};border:2px solid rgba(255,255,255,0.15)"></div>
+        <div style="color:#f1ece2;font-size:13px">${EL[k].lucky}</div>
+        <div style="color:#9a9590;font-size:12px">Face ${EL[k].dir}</div>
+      </td>`).join('');
+  const lucky = luck ? `
+    <div style="${box}">
+      <div style="${label};text-align:center;margin-bottom:8px">Your lucky colours &amp; directions</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${luck}</tr></table>
+    </div>` : '';
+
+  // 5. Timeline: this decade + the year ahead
+  const lp = f.currentLuckPillar, yr = f.outlook;
+  const step = (title, big, sub) => `<td style="padding:8px;text-align:center;vertical-align:top;width:50%">
+      <div style="${label}">${title}</div>
+      <div style="font-size:24px;color:#e8c76f;margin:6px 0 2px;font-family:'PingFang SC','Microsoft YaHei',serif">${esc(big)}</div>
+      <div style="color:#cfcadf;font-size:13px">${sub}</div></td>`;
+  const timeline = lp || yr ? `
+    <div style="${box}">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+        ${lp ? step('Your decade now', lp.ganZhi, `Age ${esc(lp.ages)} · ${esc(lp.tenGod)}`) : ''}
+        ${yr && yr.annualPillar ? step(`The year ${yr.year}`, yr.annualPillar.ganZhi, esc(yr.annualPillar.tenGod || '')) : ''}
+      </tr></table>
+    </div>` : '';
+
+  return `<div style="margin:0 0 26px">
+    <div style="color:#c9a44a;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;text-align:center;margin:0 0 14px">Your chart at a glance</div>
+    ${dayMaster}${pillars}${elements}${lucky}${timeline}
+    <div style="color:#9a9590;font-size:13px;text-align:center;margin-top:4px">Your full reading follows below ↓</div>
+  </div>`;
+}
+
 // Closing invitation on a Destiny Reading: the next step up is the S$49 Decision Reading.
 // The link opens the "ask your question" step on /destiny for this order.
 const PROMO_URL = process.env.PROMO_URL || 'https://mingpan.live/destiny';
@@ -253,16 +357,14 @@ async function sendOrderConfirmation(order) {
  * Deliver the finished Focused Decision Reading to the customer.
  * The owner is BCC'd so every auto-generated reading can be spot-checked.
  */
-async function sendReadingDelivery(order, readingHtml) {
-  const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
-  const bcc = process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com';
-  const client = getResend();
-
-  const html = `
+// The reading email's HTML. chartFacts (Destiny Readings) adds the visual chart card on top.
+function readingEmailHtml(order, readingHtml, chartFacts) {
+  return `
   <div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:620px;margin:0 auto;background:#0a0a0f;color:#e8e6f0;padding:36px;border-radius:14px">
     ${brandHeader(order)}
     <h2 style="color:#c9a44a;margin:0 0 18px;text-align:center">Your ${productName(order)}</h2>
     ${questionBox(order)}
+    ${isDestiny(order) ? chartCard(chartFacts) : ''}
     ${readingHtml}
     ${isDestiny(order) ? upsellBlock(order) : ''}
     <p style="color:#9a9590;font-size:13px;line-height:1.7;margin-top:26px">
@@ -271,6 +373,13 @@ async function sendReadingDelivery(order, readingHtml) {
     <p style="color:#5c5856;font-size:12px;margin-top:18px">Order reference: ${esc(order.reference)}</p>
     <p style="color:#5c5856;font-size:11px;font-style:italic;margin-top:14px;text-align:center">The stars incline, they do not compel.</p>
   </div>`;
+}
+
+async function sendReadingDelivery(order, readingHtml, chartFacts) {
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+  const bcc = process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com';
+  const client = getResend();
+  const html = readingEmailHtml(order, readingHtml, chartFacts);
 
   if (!client) {
     console.log('\n[EMAIL] No RESEND_API_KEY set — logging reading delivery to console:');
@@ -338,4 +447,4 @@ async function sendFulfillmentAlert(order, reason) {
   });
 }
 
-module.exports = { _internal: { upsellBlock, questionBox, resendSend }, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };
+module.exports = { _internal: { upsellBlock, questionBox, resendSend, chartCard, readingEmailHtml }, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };
