@@ -367,7 +367,7 @@ function destinyEmailHtml(order, readingHtml, chartFacts) {
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"></head>
 <body style="margin:0;padding:0;background:${GG.night}">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${GG.night}" bgcolor="${GG.night}"><tr><td align="center" style="padding:0">
-<div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text}">
+<div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text};text-align:left">
   <img src="${ASSET}/header.jpg" width="600" alt="Gods &amp; Ghosts" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   <div style="padding:0 22px">
     <div style="text-align:center;margin-top:-8px">
@@ -386,12 +386,12 @@ function destinyEmailHtml(order, readingHtml, chartFacts) {
       <div style="font-family:${GG.ui};color:${GG.cinnabar};font-size:11px;letter-spacing:0.16em;text-transform:uppercase">Go deeper &middot; <span style="font-family:${GG.zh}">一事一断</span></div>
       <div style="font-family:${GG.display};color:${GG.goldHi};font-size:21px;margin:10px 0 8px">Ask the question your chart is hinting at</div>
       <div style="font-family:${GG.ui};color:${GG.sec};font-size:14px;line-height:1.6;margin-bottom:20px">Up to three questions, each read against your full chart and its timing. Our master answers you personally on WhatsApp within 24 hours.</div>
-      <a href="${url}" style="display:inline-block;padding:17px 30px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:14px;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none">Ask up to 3 questions &middot; S$49</a>
+      <a href="${url}" style="display:inline-block;padding:16px 20px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Ask 3 questions &middot; S$49</a>
     </div>
     <p style="font-family:${GG.ui};color:${GG.mute};font-size:13px;line-height:1.7;text-align:center;margin:26px 0 0">Anything unclear? Just reply to this email and we'll help.<br>Order reference ${esc(order.reference)}</p>
   </div>
   <img src="${ASSET}/footer.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:18px">
-  <div style="font-family:Georgia,serif;font-style:italic;color:${GG.sec};font-size:15px;text-align:center;padding:4px 20px 28px">The stars incline, they do not compel.<br><span style="font-family:${GG.ui};font-style:normal;color:${GG.mute};font-size:12px">Gods &amp; Ghosts &middot; mingpan.live</span></div>
+  <div style="font-family:${GG.display};color:${GG.gold};font-size:12px;letter-spacing:0.28em;text-align:center;padding:6px 20px 30px">GODS &amp; GHOSTS &middot; MINGPAN.LIVE</div>
 </div>
 </td></tr></table></body></html>`;
 }
