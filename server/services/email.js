@@ -213,12 +213,16 @@ function chartCard(f) {
 
   const fe = f.fiveElements || {};
   const max = Math.max(...Object.values(fe), 0.1);
+  const avg = Object.values(fe).reduce((t, x) => t + x, 0) / 5;
   const rows = ['wood', 'fire', 'earth', 'metal', 'water'].map(k => {
-    const v = fe[k] || 0, pct = Math.max(3, Math.round((v / max) * 100)), good = fav.includes(k);
+    const v = fe[k] || 0, pct = Math.max(3, Math.round((v / max) * 100));
+    // Favourable = need more. Unfavourable at or above the average share = need less; below it = already fine.
+    const [label, col] = fav.includes(k) ? ['&#8593; Need more', '#8fe0a3']
+      : v >= avg ? ['&#8595; Need less', '#f0957f'] : ['&#10003; Perfect', GG.gold];
     return `<tr>
       <td style="width:78px;padding:6px 8px 6px 0;font-family:${GG.ui};color:${GG.text};font-size:13px;white-space:nowrap"><span style="font-family:${GG.zh}">${EL[k].zh}</span> ${EL[k].en}</td>
       <td style="padding:6px 0"><div style="background:#1a1d33;border-radius:7px"><div style="width:${pct}%;height:14px;border-radius:7px;background:${EL[k].color}"></div></div></td>
-      <td style="width:84px;padding:6px 0 6px 8px;font-family:${GG.ui};font-size:12px;white-space:nowrap;color:${good ? '#8fe0a3' : GG.mute}">${v.toFixed(1)}${good ? ' &#10003; helps you' : ''}</td>
+      <td style="width:92px;padding:6px 0 6px 8px;font-family:${GG.ui};font-size:13px;font-weight:600;white-space:nowrap;color:${col}">${label}</td>
     </tr>`;
   }).join('');
   const elements = ggPanel(`${ggTitle('行', 'Your Five Elements')}
