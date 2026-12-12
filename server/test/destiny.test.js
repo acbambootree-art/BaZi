@@ -215,3 +215,44 @@ test('a Destiny Reading email opens with the visual chart card and ends with the
   // A question order never gets the card.
   assert.ok(!readingEmailHtml({ product: 'question', reference: 'Q' }, '<p>x</p>', f).includes('chart at a glance'));
 });
+
+test('admin can reject, follow up once (3+ days after delivery, destiny only) and delete orders', async () => {
+  process.env.ADMIN_KEY = 'adm-test';
+  const express = require('express');
+  const { router } = require('../routes/decisionReading');
+  const app = express(); app.use(express.json()); app.use('/api', router);
+  const srv = app.listen(0); const base = `http://127.0.0.1:${srv.address().port}/api/admin/orders/`;
+  const call = (path, method, body) => fetch(base + path, { method, headers: { 'x-admin-key': 'adm-test', 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const db = getDb();
+  const add = (ref, product, delivered) => db.prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
+      birth_year, birth_month, birth_day, birth_hour, gender, amount_cents, currency, payment_method, payment_status, delivered_at)
+    VALUES (?, ?, 'Ang Xiao Yun,Joana', 'j@example.com', '', 'en', 1993, 8, 14, 5, 'female', 1000, 'SGD', 'stripe', 'paid', ?)`).run(ref, product, delivered);
+  try {
+    add('DST-SPAM', 'destiny', null);
+    assert.strictEqual((await (await call('DST-SPAM/status', 'POST', { paymentStatus: 'rejected' })).json()).order.payment_status, 'rejected');
+    assert.strictEqual((await call('DST-SPAM/follow-up', 'POST')).status, 400); // never delivered
+    assert.strictEqual((await call('DST-SPAM', 'DELETE')).status, 200);
+    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM decision_readings WHERE reference = 'DST-SPAM'").get().n, 0);
+    assert.strictEqual((await call('DST-SPAM', 'DELETE')).status, 404);
+
+    add('DST-FOLLOW', 'destiny', '2026-12-01 10:00:00');
+    const r = await call('DST-FOLLOW/follow-up', 'POST');
+    assert.strictEqual(r.status, 200);
+    assert.ok((await r.json()).order.followed_up_at);
+    assert.strictEqual((await call('DST-FOLLOW/follow-up', 'POST')).status, 409); // only once
+
+    add('QST-FOLLOW', 'question', '2026-12-01 10:00:00');
+    assert.strictEqual((await call('QST-FOLLOW/follow-up', 'POST')).status, 400); // S$10 readings only
+
+    const res = await fetch(base + 'DST-FOLLOW', { method: 'DELETE' });
+    assert.strictEqual(res.status, 401); // key required
+  } finally { srv.close(); }
+});
+
+test('follow-up email: full name, S$49 button, signed Master Pan, no order number in sight', () => {
+  const { _internal: { followUpEmailHtml } } = require('../services/email');
+  const html = followUpEmailHtml({ reference: 'DST-TEST', product: 'destiny', name: 'Ang Xiao Yun,Joana' });
+  for (const s of ['Dear Ang Xiao Yun Joana', 'Ask 3 questions', 'S$49', '?ask=DST-TEST', 'Master Pan', 'email/header.jpg'])
+    assert.ok(html.includes(s), 'missing ' + s);
+  assert.ok(!/Uncle Jaga|<script|<svg/i.test(html));
+});

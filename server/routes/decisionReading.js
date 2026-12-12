@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const { getDb } = require('../db/init');
 const { generatePayNowQR } = require('../services/paynow');
-const { sendOrderNotification, sendOrderConfirmation } = require('../services/email');
+const { sendOrderNotification, sendOrderConfirmation, sendFollowUp } = require('../services/email');
 const { fulfillOrder } = require('../services/fulfillment');
 const { decisionReadingRules, destinyReadingRules, questionRules, validate } = require('../middleware/validator');
 const { orderLimiter, adminLimiter } = require('../middleware/rateLimiter');
@@ -261,7 +261,7 @@ router.post('/decision-reading/:ref/paynow-confirm', orderLimiter, async (req, r
 // ─── Admin: list + manage orders (protected by ADMIN_KEY) ───
 const { requireAdmin } = require('../middleware/adminAuth');
 
-const VALID_STATUSES = ['pending', 'paynow_claimed', 'paid', 'refunded'];
+const VALID_STATUSES = ['pending', 'paynow_claimed', 'paid', 'refunded', 'rejected'];
 
 router.get('/admin/orders', adminLimiter, requireAdmin, (req, res) => {
   try {
@@ -301,6 +301,36 @@ router.post('/admin/orders/:ref/status', adminLimiter, requireAdmin, (req, res) 
     res.json({ order: updated });
   } catch (err) {
     console.error('[ADMIN] status update error:', err);
+    res.status(500).json({ error: 'Something went wrong.' });
+  }
+});
+
+// Spam / junk orders: remove the row for good (the dashboard asks for confirmation first).
+router.delete('/admin/orders/:ref', adminLimiter, requireAdmin, (req, res) => {
+  try {
+    const r = getDb().prepare('DELETE FROM decision_readings WHERE reference = ?').run(req.params.ref);
+    if (!r.changes) return res.status(404).json({ error: 'Order not found.' });
+    res.json({ deleted: req.params.ref });
+  } catch (err) {
+    console.error('[ADMIN] delete error:', err);
+    res.status(500).json({ error: 'Something went wrong.' });
+  }
+});
+
+// One follow-up email per delivered S$10 reading, nudging towards the S$49 questions.
+router.post('/admin/orders/:ref/follow-up', adminLimiter, requireAdmin, async (req, res) => {
+  try {
+    const db = getDb();
+    const order = db.prepare('SELECT * FROM decision_readings WHERE reference = ?').get(req.params.ref);
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    if (order.product !== 'destiny' || !order.delivered_at) return res.status(400).json({ error: 'Only delivered Destiny Readings get a follow-up.' });
+    if (order.followed_up_at) return res.status(409).json({ error: 'Already followed up.' });
+    const sent = await sendFollowUp(order);
+    if (!sent.success) return res.status(502).json({ error: 'Email failed: ' + sent.error });
+    db.prepare("UPDATE decision_readings SET followed_up_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(order.id);
+    res.json({ order: db.prepare('SELECT * FROM decision_readings WHERE id = ?').get(order.id) });
+  } catch (err) {
+    console.error('[ADMIN] follow-up error:', err);
     res.status(500).json({ error: 'Something went wrong.' });
   }
 });

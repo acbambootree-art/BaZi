@@ -49,6 +49,10 @@
   .b-claimed { background: rgba(212,168,67,0.15); color: #d4a843; border: 1px solid rgba(212,168,67,0.4); }
   .b-pending { background: rgba(154,149,144,0.12); color: var(--sec); border: 1px solid var(--border); }
   .b-refunded { background: rgba(231,76,60,0.12); color: #e74c3c; border: 1px solid rgba(231,76,60,0.4); }
+  .b-rejected { background: rgba(140,140,140,0.12); color: #9a9a9a; border: 1px solid rgba(140,140,140,0.4); }
+  .order.rejected { opacity: .5; }
+  .btn.danger { color: #e74c3c; border-color: rgba(231,76,60,0.5); }
+  .btn:disabled { opacity: .45; cursor: default; }
   .b-delivered { background: rgba(91,155,213,0.15); color: #5b9bd5; border: 1px solid rgba(91,155,213,0.4); }
   .b-method { background: transparent; color: var(--muted); border: 1px solid var(--border); }
   .q { background: rgba(201,164,74,0.05); border-left: 2px solid var(--accent); padding: 12px 14px; border-radius: 6px;
@@ -168,7 +172,7 @@ ADMIN.showDash = function() {
 ADMIN.LANG = { both: 'Bilingual', en: 'English', zh: '中文' };
 
 ADMIN.statusBadge = function(s) {
-  const map = { paid: ['b-paid','Paid'], paynow_claimed: ['b-claimed','PayNow claimed'], pending: ['b-pending','Pending'], refunded: ['b-refunded','Refunded'] };
+  const map = { paid: ['b-paid','Paid'], paynow_claimed: ['b-claimed','PayNow claimed'], pending: ['b-pending','Pending'], refunded: ['b-refunded','Refunded'], rejected: ['b-rejected','Rejected'] };
   const [cls, label] = map[s] || ['b-pending', s];
   return '<span class="badge ' + cls + '">' + label + '</span>';
 };
@@ -191,7 +195,7 @@ ADMIN.load = async function() {
   }
   const orders = data.orders || [];
   ADMIN.orders = orders;
-  const undelivered = orders.filter(o => !o.delivered_at && o.payment_status !== 'refunded').length;
+  const undelivered = orders.filter(o => !o.delivered_at && !['refunded', 'rejected'].includes(o.payment_status)).length;
   sumEl.innerHTML = orders.length + ' order' + (orders.length === 1 ? '' : 's') + ' · <b style="color:var(--accent)">' + undelivered + '</b> awaiting delivery';
 
   if (!orders.length) { listEl.innerHTML = '<div class="empty">No orders yet.</div>'; return; }
@@ -204,7 +208,7 @@ ADMIN.load = async function() {
       : '—';
     const amount = o.currency + ' ' + (o.amount_cents/100).toFixed(2);
     const e = ADMIN.esc;
-    return `<div class="order">
+    return `<div class="order${o.payment_status === 'rejected' ? ' rejected' : ''}">
       <div class="order-top">
         <div><span class="ref">${e(o.reference)}</span> <span class="date">${e(o.created_at)} · ${e(amount)}</span></div>
         <div class="badges">
@@ -232,9 +236,46 @@ ADMIN.load = async function() {
         ${!o.delivered_at
           ? `<button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:true})">Mark Delivered</button>`
           : `<span class="delivered-note">Delivered ${e(o.delivered_at)}</span> <button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:false})">Undo</button>`}
+        ${ADMIN.followUpBtn(o)}
+        ${o.payment_status !== 'rejected' && o.payment_status !== 'paid' ? `<button class="btn ghost danger" onclick="ADMIN.reject('${e(o.reference)}')">Reject</button>` : ''}
+        <button class="btn ghost danger" onclick="ADMIN.remove('${e(o.reference)}')">Delete</button>
       </div>
     </div>`;
   }).join('');
+};
+
+// Follow-up email: S$10 readings only, from 3 days after delivery, once.
+ADMIN.FOLLOW_UP_DAYS = 3;
+ADMIN.followUpBtn = function(o) {
+  if (o.product !== 'destiny' || !o.delivered_at) return '';
+  if (o.followed_up_at) return '<span class="delivered-note">Followed up ' + ADMIN.esc(o.followed_up_at) + '</span>';
+  const days = (Date.now() - Date.parse(o.delivered_at.replace(' ', 'T') + 'Z')) / 86400e3;
+  const left = Math.ceil(ADMIN.FOLLOW_UP_DAYS - days);
+  if (left > 0) return '<button class="btn ghost" disabled>Follow up in ' + left + ' day' + (left === 1 ? '' : 's') + '</button>';
+  return `<button class="btn" onclick="ADMIN.followUp('${ADMIN.esc(o.reference)}', this)">Follow up</button>`;
+};
+
+ADMIN.followUp = async function(ref, btn) {
+  if (!confirm('Send the follow-up email for ' + ref + '?')) return;
+  btn.disabled = true; btn.textContent = 'Sending…';
+  let res, data;
+  try { ({ res, data } = await ADMIN.req('/api/admin/orders/' + encodeURIComponent(ref) + '/follow-up', { method: 'POST' })); }
+  catch (e) { btn.disabled = false; btn.textContent = 'Follow up'; return alert('Could not reach the server.'); }
+  if (res.ok) return ADMIN.load();
+  btn.disabled = false; btn.textContent = 'Follow up';
+  alert(data.error || ('Failed (' + res.status + ')'));
+};
+
+ADMIN.reject = function(ref) {
+  if (confirm('Reject ' + ref + ' as spam? It stays in the list, greyed out, and no reading is sent.')) ADMIN.setStatus(ref, { paymentStatus: 'rejected' });
+};
+
+ADMIN.remove = async function(ref) {
+  if (!confirm('Delete ' + ref + ' permanently? This cannot be undone.')) return;
+  let res;
+  try { ({ res } = await ADMIN.req('/api/admin/orders/' + encodeURIComponent(ref), { method: 'DELETE' })); }
+  catch (e) { return alert('Could not reach the server.'); }
+  if (res.ok) ADMIN.load(); else alert('Delete failed (' + res.status + ')');
 };
 
 // S$49 readings go out on WhatsApp: turn the draft's markdown into WhatsApp formatting.

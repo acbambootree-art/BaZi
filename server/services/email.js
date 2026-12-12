@@ -447,6 +447,55 @@ async function sendReadingDelivery(order, readingHtml, chartFacts) {
   }
 }
 
+// A few days after delivery: a short personal note, pointing to the S$49 questions.
+function followUpEmailHtml(order) {
+  const fullName = String(order.name || '').split(',').map(x => x.trim()).filter(Boolean).join(' ');
+  const url = `${PROMO_URL}?ask=${encodeURIComponent(order.reference)}`;
+  const p = t => `<p style="margin:0 0 16px;font-family:${GG.ui};font-size:16px;line-height:1.75;color:${GG.text}">${t}</p>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"></head>
+<body style="margin:0;padding:0;background:${GG.night}">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${GG.night}" bgcolor="${GG.night}"><tr><td align="center" style="padding:0">
+<div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text};text-align:left">
+  <img src="${ASSET}/header.jpg" width="600" alt="Gods &amp; Ghosts" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+  <div style="padding:0 22px">
+    <div style="text-align:center;margin-top:-8px">
+      <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
+      <h1 style="font-family:${GG.display};font-size:28px;line-height:1.2;font-weight:700;color:${GG.gold};margin:16px 0 0">How is your reading<br>sitting with you?</h1>
+    </div>
+    ${ggDivider()}
+    ${p(`Dear ${esc(fullName || 'friend')},`)}
+    ${p('It has been a few days since your Destiny Reading. Usually one part stays on the mind: a decision, a relationship, or a month in 2027 you are watching.')}
+    ${p('If your chart raised a question, I can answer up to three of them, each read against your full chart and its timing. I reply to you personally on WhatsApp within 24 hours.')}
+    <div style="text-align:center;margin:26px 0">
+      <a href="${url}" style="display:inline-block;padding:16px 20px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Ask 3 questions &middot; S$49</a>
+    </div>
+    ${p('Or simply reply to this email if something in the reading was unclear.')}
+    <p style="margin:0;font-family:Georgia,serif;font-style:italic;font-size:17px;color:${GG.goldHi}">Master Pan</p>
+  </div>
+  <img src="${ASSET}/footer.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:18px">
+  <div style="font-family:${GG.display};color:${GG.gold};font-size:12px;letter-spacing:0.28em;text-align:center;padding:6px 20px 30px">GODS &amp; GHOSTS &middot; MINGPAN.LIVE</div>
+</div>
+</td></tr></table></body></html>`;
+}
+
+async function sendFollowUp(order) {
+  const client = getResend();
+  if (!client) return { success: true, dev: true };
+  try {
+    const result = await resendSend(client, {
+      from: `Master Pan · Gods & Ghosts <${process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev'}>`,
+      to: [order.email],
+      bcc: [process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com'],
+      subject: 'A note from Master Pan — Private & Confidential',
+      html: followUpEmailHtml(order),
+    });
+    return { success: true, id: result.data?.id };
+  } catch (err) {
+    console.error(`[EMAIL] Follow-up failed ${order.reference}:`, err.message);
+    return { success: false, error: err.message };
+  }
+}
+
 /**
  * S$49 reading: send the AI draft to the owner, who checks it and has the
  * master send it to the customer on WhatsApp.
@@ -489,4 +538,4 @@ async function sendFulfillmentAlert(order, reason) {
   });
 }
 
-module.exports = { _internal: { upsellBlock, questionBox, resendSend, chartCard, readingEmailHtml }, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };
+module.exports = { _internal: { upsellBlock, questionBox, resendSend, chartCard, readingEmailHtml, followUpEmailHtml }, sendFollowUp, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };

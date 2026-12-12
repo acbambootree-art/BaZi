@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS decision_readings (
   reading_model TEXT,
   reading_generated_at TEXT,
   delivered_at TEXT,
+  followed_up_at TEXT,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
