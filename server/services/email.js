@@ -346,7 +346,7 @@ async function sendOrderConfirmation(order) {
 
   return sendEmail({
     to: order.email,
-    subject: `Your ${productName(order)} is confirmed — ${order.reference}`,
+    subject: `Your ${productName(order)} is confirmed — Private & Confidential`,
     html,
     from: fromName(order),
   });
@@ -436,7 +436,7 @@ async function sendReadingDelivery(order, readingHtml, chartFacts) {
       from: `${fromName(order)} <${fromEmail}>`,
       to: [order.email],
       bcc: [bcc],
-      subject: `Your ${productName(order)} — ${order.reference}`,
+      subject: `Your ${productName(order)} — Private & Confidential`,
       html,
     });
     console.log(`[EMAIL] Delivered reading ${order.reference} to ${order.email}`, result?.data?.id || '');
