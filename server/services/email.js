@@ -355,7 +355,8 @@ async function sendOrderConfirmation(order) {
 // The reading email's HTML. chartFacts (Destiny Readings) adds the visual chart card on top.
 // The S$10 Destiny Reading: full Gods & Ghosts look (art header, chart card, gold button, lantern footer).
 function destinyEmailHtml(order, readingHtml, chartFacts) {
-  const first = String(order.name || '').split(',').pop().trim();
+  // Full name as the customer typed it; a comma between names becomes a space.
+  const fullName = String(order.name || '').split(',').map(x => x.trim()).filter(Boolean).join(' ');
   // Restyle the reading's markup (from fulfillment's readingToHtml) into the landing-page look.
   const body = readingHtml
     .replace(/<h3 style="[^"]*">/g, `<h3 style="font-family:${GG.display};color:${GG.gold};font-size:18px;font-weight:600;letter-spacing:0.06em;margin:30px 0 12px"><span style="color:${GG.cinnabar};font-size:12px;vertical-align:middle">&#9670;</span>&nbsp; `)
@@ -374,7 +375,7 @@ function destinyEmailHtml(order, readingHtml, chartFacts) {
       <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
       <div style="display:inline-block;margin-top:12px;padding:6px 14px;border:1px solid #6b5a33;border-radius:999px;font-family:${GG.ui};font-size:11px;letter-spacing:0.14em;color:${GG.sec};text-transform:uppercase"><span style="color:${GG.cinnabar}">&#9679;</span>&nbsp; Destiny Reading &middot; <span style="font-family:${GG.zh};letter-spacing:0.2em">八字精批</span></div>
       <h1 style="font-family:${GG.display};font-size:34px;line-height:1.15;font-weight:700;color:${GG.gold};margin:16px 0 6px;letter-spacing:0.02em">Your Destiny,<br>Revealed</h1>
-      ${first ? `<div style="font-family:Georgia,serif;font-style:italic;color:${GG.sec};font-size:17px">Read for ${esc(first)}</div>` : ''}
+      ${fullName ? `<div style="font-family:Georgia,serif;font-style:italic;color:${GG.sec};font-size:17px">Read for ${esc(fullName)}</div>` : ''}
     </div>
     ${ggDivider()}
     ${chartCard(chartFacts)}
