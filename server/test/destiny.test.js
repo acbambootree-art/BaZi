@@ -208,7 +208,7 @@ test('a Destiny Reading email opens with the visual chart card and ends with the
   const f = require('../services/facts').computeReadingFacts({ birthYear: 1993, birthMonth: 8, birthDay: 14, hourBranch: 5, gender: 'female' }, '2026-12-12');
   f.outlook = { year: 2027, annualPillar: { ganZhi: '丁未', tenGod: 'Companion' } };
   const html = readingEmailHtml({ product: 'destiny', reference: 'DST-TEST', name: 'Ang Xiao Yun,Joana' }, '<p>reading</p>', f);
-  for (const s of ['Read for Ang Xiao Yun Joana', 'Your Chart at a Glance', 'email/header.jpg', 'email/footer.jpg', 'Your Destiny,', '🕯️', '丁', 'Rooster', 'Monkey', 'Rabbit', 'Snake', 'Need more', 'Need less', 'Perfect', 'Face South', '丁未', '28-38', '?ask=DST-TEST', 'Ask 3 questions', 'S$49'])
+  for (const s of ['Read for Ang Xiao Yun Joana', 'Your Chart at a Glance', 'email/header.jpg', 'email/footer.jpg', 'Your Destiny,', '🕯️', '丁', 'Rooster', 'Monkey', 'Rabbit', 'Snake', 'Need more', 'Need less', 'Perfect', 'Face South', '丁未', '28-38', '?ask=DST-TEST', 'Ask Master Pan', 'S$49', 'Your Next Steps', 'Wear your colour'])
     assert.ok(html.includes(s), `missing ${s}`);
   assert.ok(html.indexOf('Chart at a Glance') < html.indexOf('<p>reading</p>'), 'card sits above the reading');
   assert.ok(!html.includes('<script') && !html.includes('<svg'), 'email-safe markup only');

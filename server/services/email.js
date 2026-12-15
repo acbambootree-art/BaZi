@@ -364,6 +364,46 @@ async function sendOrderConfirmation(order) {
  * The owner is BCC'd so every auto-generated reading can be spot-checked.
  */
 // The reading email's HTML. chartFacts (Destiny Readings) adds the visual chart card on top.
+// Three things to do after reading, from the customer's own favourable element and year.
+function nextSteps(f) {
+  const fav = ((f && f.dayMaster && f.dayMaster.favorableElements) || []).map(e => e.toLowerCase()).filter(k => EL[k]);
+  const el = EL[fav[0]], yr = f && f.outlook;
+  const steps = [
+    el ? ['穿', 'Wear your colour', `This week, wear or carry <b style="color:${GG.goldHi}">${el.lucky.toLowerCase()}</b>: a shirt, a wallet, a phone case. It feeds the ${el.en} your chart is short of.`]
+       : ['穿', 'Wear your colour', 'Pick the colours your reading named above and keep one on you this week.'],
+    el ? ['向', 'Face your direction', `Turn your desk, or the head of your bed, toward the <b style="color:${GG.goldHi}">${el.dir}</b>. Small turn, steady help.`]
+       : ['向', 'Arrange your space', 'Set up your desk or bed the way your reading suggested.'],
+    ['记', 'Keep this letter', `Save this email. Before any big decision${yr && yr.year ? ` in ${yr.year}` : ''}, read your Timing card again.`],
+  ];
+  const row = ([zh, title, text], i) => `<tr>
+      <td style="width:44px;vertical-align:top;padding:0 12px 18px 0"><div style="width:40px;height:40px;line-height:40px;border-radius:50%;border:1px solid #8a7440;background:#1a1810;text-align:center;font-family:${GG.zh};font-size:17px;color:${GG.goldHi}">${zh}</div></td>
+      <td style="vertical-align:top;padding:0 0 18px">
+        <div style="font-family:${GG.display};color:${GG.gold};font-size:14px;letter-spacing:0.08em"><span style="color:${GG.cinnabar}">${i + 1}.</span> ${title}</div>
+        <div style="font-family:${GG.ui};color:${GG.text};font-size:15px;line-height:1.6;margin-top:4px">${text}</div>
+      </td></tr>`;
+  return ggPanel(`${ggTitle('步', 'Your Next Steps')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${steps.map(row).join('')}</table>`);
+}
+
+// The S$49 invitation: Master Pan's seal, sample questions, gold button.
+function askMasterPan(url, f) {
+  const yr = (f && f.outlook && f.outlook.year) || new Date().getFullYear() + 1;
+  const stars = `<div style="font-family:${GG.ui};color:#8a7440;font-size:12px;letter-spacing:0.6em">&#10022; &#183; &#10022; &#183; &#10022;</div>`;
+  const chip = q => `<div style="display:inline-block;margin:4px 3px;padding:8px 14px;border:1px solid ${GG.line};border-radius:999px;font-family:Georgia,serif;font-style:italic;color:${GG.sec};font-size:14px">&ldquo;${q}&rdquo;</div>`;
+  return `<div style="border:1px solid #8a7440;border-radius:22px;padding:4px;margin:0 0 8px"><div style="background:${GG.panel};border:1px solid ${GG.line};border-radius:18px;padding:28px 20px 26px;text-align:center">
+    ${stars}
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:18px auto 14px"><tr><td style="width:66px;height:66px;border-radius:50%;border:2px solid ${GG.gold};background:#1a1408;text-align:center;vertical-align:middle;font-family:${GG.zh};font-size:32px;color:${GG.goldHi}">問</td></tr></table>
+    <div style="font-family:${GG.ui};color:${GG.cinnabar};font-size:11px;letter-spacing:0.2em;text-transform:uppercase">Go deeper &middot; <span style="font-family:${GG.zh}">一事一断</span></div>
+    <div style="font-family:${GG.display};color:${GG.goldHi};font-size:26px;line-height:1.2;margin:10px 0 8px">Ask Master Pan</div>
+    <div style="font-family:Georgia,serif;font-style:italic;color:${GG.gold};font-size:16px;line-height:1.5;margin-bottom:14px">Your chart has shown you the road.<br>Master Pan can tell you where it turns.</div>
+    <div style="font-family:${GG.ui};color:${GG.text};font-size:15px;line-height:1.65;margin:0 0 16px">Bring up to three questions: a job, a love, a move, a year. Each is read against your full chart and its timing, and Master Pan answers you personally on WhatsApp within 24 hours.</div>
+    <div style="margin:0 0 22px">${chip('Should I take the offer, or wait?')}${chip(`Is ${yr} the year to settle down?`)}${chip('Which month is right to move house?')}</div>
+    <a href="${url}" style="display:inline-block;padding:17px 26px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:14px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Ask Master Pan &middot; S$49</a>
+    <div style="font-family:${GG.ui};color:${GG.mute};font-size:12px;margin:12px 0 18px">Up to 3 questions &middot; personal WhatsApp reply in 24 hours</div>
+    ${stars}
+  </div></div>`;
+}
+
 // The S$10 Destiny Reading: full Gods & Ghosts look (art header, chart card, gold button, lantern footer).
 function destinyEmailHtml(order, readingHtml, chartFacts) {
   const fullName = displayName(order.name);
@@ -393,12 +433,9 @@ function destinyEmailHtml(order, readingHtml, chartFacts) {
     <div style="font-family:${GG.display};color:${GG.gold};font-size:14px;letter-spacing:0.2em;text-transform:uppercase;text-align:center;margin:0 0 6px">Your Full Reading</div>
     ${body}
     ${ggDivider()}
-    <div style="background:${GG.panel};border:1px solid #8a7440;border-radius:18px;padding:26px 20px;text-align:center">
-      <div style="font-family:${GG.ui};color:${GG.cinnabar};font-size:11px;letter-spacing:0.16em;text-transform:uppercase">Go deeper &middot; <span style="font-family:${GG.zh}">一事一断</span></div>
-      <div style="font-family:${GG.display};color:${GG.goldHi};font-size:21px;margin:10px 0 8px">Ask the question your chart is hinting at</div>
-      <div style="font-family:${GG.ui};color:${GG.sec};font-size:14px;line-height:1.6;margin-bottom:20px">Up to three questions, each read against your full chart and its timing. Our master answers you personally on WhatsApp within 24 hours.</div>
-      <a href="${url}" style="display:inline-block;padding:16px 20px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Ask 3 questions &middot; S$49</a>
-    </div>
+    ${nextSteps(chartFacts)}
+    ${ggDivider()}
+    ${askMasterPan(url, chartFacts)}
     <p style="font-family:${GG.ui};color:${GG.mute};font-size:13px;line-height:1.7;text-align:center;margin:26px 0 0">Anything unclear? Just reply to this email and we'll help.<br>Order reference ${esc(order.reference)}</p>
   </div>
   <img src="${ASSET}/footer.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:18px">
