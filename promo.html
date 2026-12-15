@@ -210,6 +210,11 @@ input, select, textarea {
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 11px; appearance: none; -webkit-appearance: none;
 }
 textarea { resize: vertical; min-height: 78px; line-height: 1.5; }
+.tick { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; color: var(--text); cursor: pointer; }
+.tick input { width: 20px; height: 20px; padding: 0; flex: none; appearance: auto; -webkit-appearance: checkbox; accent-color: var(--gold); }
+.lunar-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.lunar .tick { margin-top: 10px; font-size: 13px; }
+.lunar-out { margin-top: 8px; font-size: 13px; color: var(--gold-hi); min-height: 1em; }
 #ask-form > * { grid-column: 1 / -1; }
 #panel .hint { margin-top: 0; font-size: 12.5px; color: var(--text-sec); text-align: left; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,199,111,.2); }
@@ -324,8 +329,19 @@ fieldset { border: 0; }
   <form id="form" novalidate>
     <div class="full"><label for="name">Name</label><input id="name" autocomplete="name" maxlength="100" required></div>
     <div class="full"><label for="email">Email · your reading is sent here</label><input id="email" type="email" autocomplete="email" inputmode="email" required></div>
-    <div><label for="dob">Birth date</label><input id="dob" type="date" min="1900-01-01" max="2100-12-31" required></div>
+    <div id="dob-solar"><label for="dob">Birth date</label><input id="dob" type="date" min="1900-01-01" max="2100-12-31" required></div>
     <div><label for="tob">Birth time (if known)</label><input id="tob" type="time"></div>
+    <label class="tick full"><input type="checkbox" id="is-lunar"> My birth date is a lunar date · 农历</label>
+    <div class="full lunar" id="dob-lunar" hidden>
+      <label for="ly">Lunar birth date (year · month · day)</label>
+      <div class="lunar-row">
+        <input id="ly" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Year">
+        <select id="lm" aria-label="Lunar month"><option value="">Month</option></select>
+        <select id="ld" aria-label="Lunar day"><option value="">Day</option></select>
+      </div>
+      <label class="tick"><input type="checkbox" id="lleap"> Leap month · 闰月</label>
+      <p class="lunar-out" id="lunar-out"></p>
+    </div>
     <div><label for="gender">Gender</label>
       <select id="gender" required><option value="">Select</option><option value="male">Male</option><option value="female">Female</option></select></div>
     <div><label for="lang">Reading in</label>
@@ -455,10 +471,48 @@ function showPayNow(o) {
   };
 }
 
+// Lunar (农历) birth dates are converted to the normal calendar before ordering.
+// Table: one row per lunar year 1900–2100 = [days from 1900-01-01 to lunar New Year,
+// leap month (0 = none), bit i set = month i of the year has 30 days]. Checked against
+// lunar-javascript for every day 1900–2100.
+const LUNAR = [[30,8,5842],[414,0,1874],[768,0,3749],[1123,5,5706],[1506,0,1611],[1860,0,2715],[2215,4,5462],[2599,0,1386],[2953,0,2905],[3308,2,5970],[3692,0,1874],[4046,6,6949],[4430,0,2853],[4784,0,2635],[5138,5,5291],[5522,0,685],[5876,0,1387],[6231,2,2921],[6615,0,3497],[6970,7,7570],[7354,0,3730],[7708,0,3365],[8062,5,6733],[8446,0,2646],[8800,0,694],[9154,4,5557],[9539,0,1748],[9893,0,3753],[10248,2,7826],[10632,0,3730],[10986,6,3366],[11369,0,1323],[11723,0,2647],[12078,5,4790],[12462,0,2906],[12817,0,1748],[13171,3,3785],[13555,0,1865],[13909,7,5779],[14293,0,2707],[14647,0,1323],[15001,6,2651],[15385,0,2733],[15740,0,1386],[16094,4,6997],[16479,0,2980],[16833,0,2889],[17187,2,6803],[17571,0,2709],[17925,7,5421],[18309,0,1334],[18663,0,2733],[19018,5,5546],[19402,0,1458],[19756,0,3493],[20111,3,7498],[20495,0,3402],[20849,8,2709],[21232,0,2711],[21587,0,1366],[21941,6,2741],[22325,0,2773],[22680,0,1746],[23034,4,3749],[23418,0,3749],[23773,0,1610],[24126,3,3223],[24510,0,2715],[24865,7,5466],[25249,0,1386],[25603,0,2921],[25958,5,5970],[26342,0,2898],[26696,0,2853],[27050,4,5707],[27434,0,2635],[27788,8,5291],[28172,0,685],[28526,0,1389],[28881,6,2921],[29265,0,3497],[29620,0,3474],[29974,4,7461],[30358,0,3365],[30712,10,6733],[31096,0,2646],[31450,0,694],[31804,6,1461],[32188,0,1749],[32543,0,3753],[32898,5,7826],[33282,0,3730],[33636,0,3366],[33990,3,2646],[34373,0,2647],[34728,8,5334],[35112,0,858],[35466,0,1749],[35821,5,5833],[36205,0,1865],[36559,0,1683],[36913,4,5419],[37297,0,1323],[37651,0,2651],[38006,2,5466],[38390,0,1386],[38744,7,6997],[39129,0,2980],[39483,0,2889],[39837,5,6803],[40221,0,2709],[40575,0,1325],[40929,4,2733],[41313,0,2741],[41668,9,5546],[42052,0,1490],[42406,0,3493],[42761,6,7498],[43145,0,3402],[43499,0,3221],[43853,4,5422],[44237,0,1366],[44591,0,2741],[44946,2,5554],[45330,0,1746],[45684,6,3749],[46068,0,1829],[46422,0,1611],[46776,5,3223],[47160,0,3243],[47515,0,1370],[47869,3,2774],[48253,0,2921],[48608,11,5970],[48992,0,2898],[49346,0,2853],[49700,6,6731],[50084,0,2635],[50438,0,1195],[50792,5,1371],[51176,0,1453],[51531,0,2922],[51886,2,6994],[52270,0,3474],[52624,7,7461],[53008,0,3365],[53362,0,2645],[53716,5,5293],[54100,0,1206],[54454,0,1461],[54809,3,3498],[55193,0,3785],[55548,8,7826],[55932,0,3730],[56286,0,3366],[56640,6,2646],[57023,0,2647],[57378,0,1238],[57732,4,1749],[58116,0,1877],[58471,0,1865],[58825,3,3731],[59209,0,1683],[59563,7,5419],[59947,0,1323],[60301,0,2651],[60656,5,5466],[61040,0,1386],[61394,0,2917],[61749,4,5962],[62133,0,2890],[62487,8,6805],[62871,0,2709],[63225,0,1325],[63579,6,2733],[63963,0,2741],[64318,0,1450],[64672,4,2981],[65056,0,3493],[65411,0,3402],[65765,3,7317],[66149,0,3222],[66503,7,6478],[66887,0,1366],[67241,0,2741],[67596,5,5554],[67980,0,1746],[68334,0,3749],[68689,4,3658],[69072,0,1675],[69426,8,3223],[69810,0,1195],[70164,0,1371],[70519,6,2774],[70903,0,2922],[71258,0,1874],[71612,4,5925],[71996,0,2885],[72350,0,2699],[72704,2,5275],[73088,0,1195]];
+function lunarToSolar(y, m, d, leap) {
+  const r = LUNAR[y - 1900]; if (!r || m < 1 || m > 12 || d < 1) return null;
+  const [ord, lm, bits] = r;
+  if (leap && lm !== m) return null;
+  const idx = leap ? m : m - 1 + (lm && m > lm ? 1 : 0);
+  if (d > ((bits >> idx) & 1 ? 30 : 29)) return null;
+  let days = ord + d - 1;
+  for (let i = 0; i < idx; i++) days += (bits >> i) & 1 ? 30 : 29;
+  const t = new Date(Date.UTC(1900, 0, 1) + days * 86400000);
+  return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()];
+}
+for (let i = 1; i <= 12; i++) $('lm').add(new Option(i + ' · ' + '正二三四五六七八九十冬腊'[i - 1] + '月', i));
+for (let i = 1; i <= 30; i++) $('ld').add(new Option(i, i));
+function lunarPick() {
+  const g = lunarToSolar(+$('ly').value, +$('lm').value, +$('ld').value, $('lleap').checked);
+  const ready = $('ly').value && $('lm').value && $('ld').value;
+  $('lunar-out').textContent = !ready ? '' : g
+    ? '= ' + new Date(Date.UTC(g[0], g[1] - 1, g[2])).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + ' on the normal calendar'
+    : 'That lunar date does not exist. Check the month, day and leap month.';
+  return g;
+}
+['ly', 'lm', 'ld', 'lleap'].forEach(id => $(id).addEventListener('input', lunarPick));
+$('lleap').addEventListener('change', lunarPick);
+$('is-lunar').addEventListener('change', () => {
+  const on = $('is-lunar').checked;
+  $('dob-lunar').hidden = !on; $('dob-solar').hidden = on;
+});
+
 $('form').onsubmit = async e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
-  const [y, m, d] = v('dob').split('-');
+  let [y, m, d] = v('dob').split('-');
+  if ($('is-lunar').checked) {
+    const g = lunarPick();
+    if (!g) { $('err').textContent = 'Please enter a lunar birth date that exists (year, month and day).'; return; }
+    [y, m, d] = g.map(String);
+  }
   if (!v('name') || !$('email').checkValidity() || !v('email') || !y || !v('gender')) {
     $('err').textContent = 'Please fill in your name, a valid email, birth date and gender.';
     return;
