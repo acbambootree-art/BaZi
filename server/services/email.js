@@ -175,7 +175,14 @@ const GG = {
   ui: "'Inter',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif",
 };
 const ASSET = process.env.EMAIL_ASSET_URL || 'https://mingpan.live/email';
-const ggDivider = () => `<img src="${ASSET}/divider.jpg" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;margin:22px auto;border:0">`;
+// Pure HTML ornament: an image divider shows as a black slab when Gmail dark mode recolours the email.
+const ggDivider = () => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:22px 0"><tr>
+  <td width="45%" style="border-top:1px solid ${GG.goldDeep};font-size:0;line-height:0">&nbsp;</td>
+  <td align="center" style="padding:0 10px;color:${GG.gold};font-size:12px;line-height:1;white-space:nowrap;vertical-align:middle">&#9670;</td>
+  <td width="45%" style="border-top:1px solid ${GG.goldDeep};font-size:0;line-height:0">&nbsp;</td>
+</tr></table>`;
+// Name as typed, minus notes in brackets ("Harbie (it's lunar date)" -> "Harbie"); a comma between names becomes a space.
+const displayName = n => String(n || '').replace(/[(（][^)）]*[)）]?/g, ' ').split(',').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ');
 // Round gold glyph badge + section title, like the 命 / 行 / 运 badges on the landing page.
 const ggTitle = (zh, title) => `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 14px"><tr>
   <td style="width:34px;height:34px;border-radius:50%;border:1px solid #8a7440;background:#1a1810;text-align:center;vertical-align:middle;font-family:${GG.zh};font-size:15px;color:${GG.goldHi}">${zh}</td>
@@ -359,8 +366,7 @@ async function sendOrderConfirmation(order) {
 // The reading email's HTML. chartFacts (Destiny Readings) adds the visual chart card on top.
 // The S$10 Destiny Reading: full Gods & Ghosts look (art header, chart card, gold button, lantern footer).
 function destinyEmailHtml(order, readingHtml, chartFacts) {
-  // Full name as the customer typed it; a comma between names becomes a space.
-  const fullName = String(order.name || '').split(',').map(x => x.trim()).filter(Boolean).join(' ');
+  const fullName = displayName(order.name);
   // Restyle the reading's markup (from fulfillment's readingToHtml) into the landing-page look.
   const body = readingHtml
     .replace(/<h3 style="[^"]*">/g, `<h3 style="font-family:${GG.display};color:${GG.gold};font-size:18px;font-weight:600;letter-spacing:0.06em;margin:30px 0 12px"><span style="color:${GG.cinnabar};font-size:12px;vertical-align:middle">&#9670;</span>&nbsp; `)
@@ -375,7 +381,7 @@ function destinyEmailHtml(order, readingHtml, chartFacts) {
 <div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text};text-align:left">
   <img src="${ASSET}/header.jpg" width="600" alt="Gods &amp; Ghosts" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   <div style="padding:0 22px">
-    <div style="text-align:center;margin-top:-8px">
+    <div style="text-align:center;padding-top:18px">
       <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
       <div style="display:inline-block;margin-top:12px;padding:6px 14px;border:1px solid #6b5a33;border-radius:999px;font-family:${GG.ui};font-size:11px;letter-spacing:0.14em;color:${GG.sec};text-transform:uppercase"><span style="color:${GG.cinnabar}">&#9679;</span>&nbsp; Destiny Reading &middot; <span style="font-family:${GG.zh};letter-spacing:0.2em">八字精批</span></div>
       <h1 style="font-family:${GG.display};font-size:34px;line-height:1.15;font-weight:700;color:${GG.gold};margin:16px 0 6px;letter-spacing:0.02em">Your Destiny,<br>Revealed</h1>
@@ -449,7 +455,7 @@ async function sendReadingDelivery(order, readingHtml, chartFacts) {
 
 // A few days after delivery: a short personal note, pointing to the S$49 questions.
 function followUpEmailHtml(order) {
-  const fullName = String(order.name || '').split(',').map(x => x.trim()).filter(Boolean).join(' ');
+  const fullName = displayName(order.name);
   const url = `${PROMO_URL}?ask=${encodeURIComponent(order.reference)}`;
   const p = t => `<p style="margin:0 0 16px;font-family:${GG.ui};font-size:16px;line-height:1.75;color:${GG.text}">${t}</p>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"></head>
@@ -458,7 +464,7 @@ function followUpEmailHtml(order) {
 <div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text};text-align:left">
   <img src="${ASSET}/header.jpg" width="600" alt="Gods &amp; Ghosts" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   <div style="padding:0 22px">
-    <div style="text-align:center;margin-top:-8px">
+    <div style="text-align:center;padding-top:18px">
       <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
       <h1 style="font-family:${GG.display};font-size:28px;line-height:1.2;font-weight:700;color:${GG.gold};margin:16px 0 0">How is your reading<br>sitting with you?</h1>
     </div>
