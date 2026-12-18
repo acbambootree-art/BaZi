@@ -262,6 +262,52 @@ fieldset { border: 0; }
 @keyframes fade { to { opacity: 1; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .burst { position: absolute; left: 50%; top: 62%; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px 3px rgba(232,199,111,.8); animation: burst 1.6s cubic-bezier(.15,.8,.3,1) forwards; }
+
+/* ── After payment: the celebration ── */
+.celebrate { position: fixed; inset: 0; z-index: 30; background: #000; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+.celebrate.on { opacity: 1; visibility: visible; transition: opacity .5s; }
+.celebrate video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); }
+.celebrate.on video { animation: cel-push 14s ease-out forwards; }
+@keyframes cel-push { to { transform: scale(1.16); } }
+@media (min-aspect-ratio: 1/1) { .celebrate video { object-position: 50% 12%; transform-origin: 50% 25%; } .celebrate .ring, .celebrate .flash { top: 0; } .celebrate .ring { top: 30%; } }
+.celebrate canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.celebrate .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, transparent 30%, rgba(4,5,14,.55) 58%, rgba(4,5,14,.92) 100%); }
+.celebrate .flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 34%, #fff8dc 0%, rgba(255,226,140,.85) 18%, rgba(232,199,111,0) 62%); opacity: 0; pointer-events: none; }
+.celebrate.on .flash { animation: cel-flash 1.4s ease-out forwards; }
+.celebrate.on .flash.pulse { animation: cel-pulse .9s ease-out; }
+@keyframes cel-pulse { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes cel-flash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+.celebrate .ring { position: absolute; left: 50%; top: 34%; width: 40vmin; height: 40vmin; margin: -20vmin 0 0 -20vmin; border-radius: 50%; border: 2px solid rgba(255,236,170,.9); box-shadow: 0 0 30px rgba(232,199,111,.8), inset 0 0 30px rgba(232,199,111,.5); opacity: 0; pointer-events: none; }
+.celebrate.on .ring { animation: cel-ring 2.2s cubic-bezier(.1,.7,.2,1) forwards; }
+.celebrate.on .ring.r2 { animation-delay: .35s; }
+.celebrate.on .ring.r3 { animation-delay: 1.25s; }
+@keyframes cel-ring { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(4.5); opacity: 0; } }
+.celebrate.on .stage { animation: cel-shake .45s 1.25s; }
+@keyframes cel-shake { 0%,100% { transform: none; } 20% { transform: translate(-6px, 4px); } 40% { transform: translate(5px, -5px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 3px); } }
+.celebrate .stage { position: absolute; inset: 0; }
+.celebrate .words { position: absolute; left: 0; right: 0; bottom: calc(8% + env(safe-area-inset-bottom)); text-align: center; padding: 0 22px; max-width: 560px; margin: 0 auto; }
+.celebrate .seal { width: 74px; height: 74px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 10px; background: radial-gradient(circle at 35% 30%, #f0644a, #b8301e 70%); color: #fff3dc; font-family: var(--zh); font-weight: 900; font-size: 42px; box-shadow: 0 0 0 3px rgba(255,220,180,.25) inset, 0 0 40px rgba(224,83,58,.7), 0 10px 30px rgba(0,0,0,.6); opacity: 0; transform: scale(3.2) rotate(-24deg); }
+.celebrate.on .seal { animation: cel-stamp .5s .9s cubic-bezier(.5,0,.75,0) forwards, cel-seal-glow 2.8s 1.6s ease-in-out infinite; }
+@keyframes cel-stamp { 70% { opacity: 1; transform: scale(.92) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-8deg); } }
+@keyframes cel-seal-glow { 50% { box-shadow: 0 0 0 3px rgba(255,220,180,.25) inset, 0 0 70px rgba(224,83,58,1), 0 10px 30px rgba(0,0,0,.6); } }
+.celebrate .kicker { font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .42em; padding-left: .42em; color: var(--gold-hi); text-shadow: var(--ink), 0 0 16px rgba(232,199,111,.7); opacity: 0; }
+.celebrate.on .kicker { animation: fade-up .8s 1.5s forwards; }
+.celebrate .title { margin-top: 12px; font-family: var(--display); font-weight: 900; font-size: clamp(30px, 8.6vw, 54px); line-height: 1.08; letter-spacing: .03em; }
+.celebrate .title .word { white-space: nowrap; display: inline-block; }
+.celebrate .title .word > span { display: inline-block; opacity: 0; transform: translateY(26px) scale(1.5); filter: drop-shadow(0 0 0 rgba(255,236,170,0)); }
+.celebrate.on .title .word > span { animation: cel-char .9s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes cel-char { 60% { filter: drop-shadow(0 0 14px rgba(255,236,170,.95)); } to { opacity: 1; transform: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.9)); } }
+.celebrate .msg { margin-top: 14px; font-size: 15.5px; line-height: 1.6; color: var(--text); text-shadow: var(--ink); opacity: 0; }
+.celebrate.on .msg { animation: fade-up 1s 3.2s forwards; }
+.celebrate .btn { margin-top: 22px; opacity: 0; pointer-events: none; }
+.celebrate.on .btn { animation: fade-up .8s 4s forwards, glow 2.4s 4.8s ease-in-out infinite; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .celebrate *, .celebrate.on * { animation: none !important; }
+  .celebrate .seal, .celebrate .kicker, .celebrate .title .word > span, .celebrate .msg, .celebrate .btn { opacity: 1; transform: none; }
+  .celebrate .seal { transform: rotate(-8deg); }
+  .celebrate .ring, .celebrate .flash { display: none; }
+}
+
 @keyframes burst { from { transform: translate(-50%,-50%) scale(1); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(.3); opacity: 0; } }
 .skip { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; padding: 9px 16px; border-radius: 99px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.5); color: #fff; font: 600 13px var(--ui); cursor: pointer; }
 
@@ -368,6 +414,24 @@ fieldset { border: 0; }
 
 <div class="sheet" id="panel" role="dialog" aria-modal="true" aria-live="polite"></div>
 
+
+<div class="celebrate" id="celebrate" role="dialog" aria-modal="true" aria-live="polite">
+  <video id="cel-video" src="/promo/unlocked.mp4" poster="/promo/unlocked-poster.jpg" muted playsinline preload="none"></video>
+  <canvas id="cel-sparks"></canvas>
+  <div class="veil"></div>
+  <div class="flash"></div>
+  <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+  <div class="stage">
+    <div class="words">
+      <div class="seal" aria-hidden="true">命</div>
+      <div class="kicker" id="cel-kicker"></div>
+      <h2 class="title" id="cel-title"></h2>
+      <p class="msg" id="cel-msg"></p>
+      <button class="btn" type="button" id="cel-done">Done</button>
+    </div>
+  </div>
+</div>
+
 <div class="reveal" id="reveal" aria-live="polite">
   <video id="reveal-video" src="/promo/reveal.mp4" poster="/promo/hero.jpg" muted playsinline preload="auto"></video>
   <div class="veil"></div>
@@ -455,9 +519,68 @@ function showPanel(html) {
   body.classList.remove('open');
   body.classList.add('panel-open');
 }
-function showDone(title, text) {
-  showPanel(`<div class="glyph">命</div><h2>${esc(title)}</h2><p class="body">${esc(text)}</p>
-    <button class="btn" type="button" onclick="document.body.classList.remove('panel-open')">Done</button>`);
+function showDone(title, text, kicker = 'Payment received · 命盘已开') {
+  const c = $('celebrate'), vid = $('cel-video');
+  body.classList.remove('open', 'panel-open');
+  $('cel-kicker').textContent = kicker;
+  let n = 0;
+  $('cel-title').innerHTML = title.split(' ').map(word =>
+    `<span class="word">${[...word].map(ch =>
+      `<span style="animation-delay:${1.7 + n++ * 0.05}s"><span class="gold-text">${esc(ch)}</span></span>`).join('')}</span>`).join(' ');
+  $('cel-msg').textContent = text;
+  c.classList.add('on');
+  if (!reduced) {
+    // Play the push-in and ignition once (with its drums, where the browser allows sound),
+    // then keep the burning wheel turning in slow motion; a soft gold pulse hides each jump back.
+    const flash = c.querySelector('.flash');
+    const pulse = () => { flash.classList.remove('pulse'); void flash.offsetWidth; flash.classList.add('pulse'); };
+    vid.playbackRate = 1;
+    vid.currentTime = 0;
+    vid.muted = false;
+    setTimeout(pulse, 3900); // the wheel bursts into flame
+    vid.onended = () => { pulse(); vid.muted = true; vid.playbackRate = 0.5; vid.currentTime = 4.6; vid.play().catch(() => {}); };
+    vid.ontimeupdate = () => { if (vid.playbackRate < 1 && vid.currentTime > 7.7) { pulse(); vid.currentTime = 4.6; } };
+    vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+    sparks();
+  }
+  $('cel-done').onclick = () => { c.classList.remove('on'); vid.pause(); vid.muted = true; };
+  setTimeout(() => $('cel-done').focus({ preventScroll: true }), 4200);
+}
+
+// Gold embers: a burst from the moon, then a steady upward drift
+function sparks() {
+  const cv = $('cel-sparks'), ctx = cv.getContext('2d');
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+  const cx = W / 2, cy = H * 0.34, ps = [];
+  const add = (burst) => {
+    const a = Math.random() * Math.PI * 2, v = (burst ? 4 + Math.random() * 9 : 0.4 + Math.random()) * dpr;
+    ps.push(burst
+      ? { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2 * dpr, life: 1, decay: 0.008 + Math.random() * 0.012, r: (1 + Math.random() * 2.2) * dpr }
+      : { x: Math.random() * W, y: H + 10, vx: (Math.random() - .5) * .6 * dpr, vy: -v, life: 1, decay: 0.002 + Math.random() * 0.004, r: (0.8 + Math.random() * 1.8) * dpr });
+  };
+  setTimeout(() => { for (let i = 0; i < 160; i++) add(true); }, 120);
+  setTimeout(() => { for (let i = 0; i < 90; i++) add(true); }, 1250); // the seal lands
+  let t0 = performance.now();
+  (function frame(now) {
+    if (!$('celebrate').classList.contains('on')) return ctx.clearRect(0, 0, W, H);
+    if (now - t0 > 60 && ps.length < 220) { add(false); t0 = now; }
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.03 * dpr * (p.vy > 0 ? 1 : 0.2);
+      p.life -= p.decay;
+      if (p.life <= 0) { ps.splice(i, 1); continue; }
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+      g.addColorStop(0, `rgba(255,244,200,${p.life})`);
+      g.addColorStop(0.4, `rgba(232,199,111,${p.life * 0.6})`);
+      g.addColorStop(1, 'rgba(232,199,111,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  })(t0);
 }
 function showPayNow(o) {
   showPanel(`<h2>Pay with PayNow</h2>
@@ -472,7 +595,7 @@ function showPayNow(o) {
     btn.disabled = true; btn.textContent = 'Confirming…';
     try {
       await api(`/api/decision-reading/${encodeURIComponent(o.reference)}/paynow-confirm`, { bankReference: $('bank-ref').value.trim() });
-      showDone('Thank you', `Once we've confirmed your transfer, your reading is written and emailed to you, within 24 hours. Your reference is ${o.reference}.`);
+      showDone('Your Chart Is Being Cast', `Once we've confirmed your transfer, your reading is written and emailed to you within 24 hours. Your reference is ${o.reference}.`, 'Transfer noted · 命盘已开');
     } catch (err) {
       $('pay-err').textContent = err.message;
       btn.disabled = false; btn.textContent = "I've paid";
@@ -647,9 +770,9 @@ if (q.get('ask')) {
   // The S$49 link redirects with &q=1; the session flag covers a redirect without it.
   if (q.get('q') === '1' || sessionStorage.getItem('gg-last-order') === 'question') {
     sessionStorage.removeItem('gg-last-order');
-    showDone('Your questions are with our master', 'Payment received. Our master will reply to you personally on WhatsApp within 24 hours.');
+    showDone('Your Questions Are With Our Master', 'Our master will reply to you personally on WhatsApp within 24 hours.');
   } else {
-    showDone('Your destiny is being written', 'Payment received. Your reading will arrive in your inbox within the hour. If you don\'t see it, check your spam folder.');
+    showDone('Your Destiny Is Being Written', 'Your reading is on its way to your inbox, usually within the hour and always within 24. If you don\'t see it, check your spam folder.');
   }
   history.replaceState({}, '', location.pathname);
 } else if (q.get('cancelled') === '1') {
