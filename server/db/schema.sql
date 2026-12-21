@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS decision_readings (
   chart_summary TEXT,
   topic TEXT,
   source TEXT, -- creator/post tag from a /destiny?ct=… link
+  commission_paid_at TEXT, -- when the affiliate was paid for this order
   product TEXT NOT NULL DEFAULT 'decision',
   amount_cents INTEGER NOT NULL DEFAULT 4800,
   currency TEXT NOT NULL DEFAULT 'SGD',

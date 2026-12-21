@@ -56,6 +56,10 @@ function getDb() {
       db.exec("ALTER TABLE decision_readings ADD COLUMN source TEXT");
       console.log('[DB] Migrated: added source column to decision_readings');
     }
+    if (!drCols.includes('commission_paid_at')) {
+      db.exec("ALTER TABLE decision_readings ADD COLUMN commission_paid_at TEXT");
+      console.log('[DB] Migrated: added commission_paid_at column to decision_readings');
+    }
   }
 
   const lpExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='luopan_consults'").get();

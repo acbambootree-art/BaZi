@@ -94,6 +94,44 @@ test('a creator link is saved on the order, follows the S$49 question, and adds 
   });
 });
 
+test('affiliate payouts: last month is owed once, refunds come off the next payout, own links earn nothing', async () => {
+  process.env.ADMIN_KEY = 'adm-test';
+  const db = getDb();
+  const add = (ref, source, product, status, when) => db.prepare(`INSERT INTO decision_readings
+      (reference, product, name, email, question, amount_cents, payment_method, payment_status, source, created_at)
+    VALUES (?, ?, 'A', 'a@example.com', '', 1000, 'paynow', ?, ?, datetime('now', '+8 hours', 'start of month', ?, '-8 hours'))`).run(ref, product, status, source, when);
+  add('PAY-1', 'jun', 'destiny', 'paid', '-1 second'); // last second of last month, Singapore time
+  add('PAY-2', 'jun', 'question', 'paid', '-10 days');
+  add('PAY-3', 'jun', 'destiny', 'pending', '-10 days'); // never paid
+  add('PAY-4', 'jun', 'destiny', 'paid', '+0 seconds'); // first second of this month
+  add('PAY-5', 'ig', 'destiny', 'paid', '-10 days');
+  add('PAY-6', 'ad-jun-1', 'destiny', 'paid', '-10 days');
+  add('PAY-7', 'iggy', 'destiny', 'paid', '-10 days'); // a real person whose name starts with "ig"
+  await withServer(async base => {
+    const headers = { 'x-admin-key': 'adm-test', 'Content-Type': 'application/json' };
+    const list = async () => (await (await fetch(`${base}/api/admin/orders`, { headers })).json()).payouts;
+    const jun = async () => { const { lastPaid, ...p } = (await list()).find(p => p.source === 'jun'); return { ...p, paidBefore: !!lastPaid }; };
+    const pay = (source, dueCents, h = headers) => fetch(`${base}/api/admin/payouts`, { method: 'POST', headers: h, body: JSON.stringify({ source, dueCents }) }).then(r => r.status);
+
+    assert.deepStrictEqual((await list()).map(p => p.source).filter(s => /^(ig|ad|jun)/.test(s)).sort(), ['iggy', 'jun']);
+    assert.deepStrictEqual(await jun(), { source: 'jun', readings: 1, questions: 1, dueCents: 1300, monthCents: 300, paidBefore: false });
+    assert.strictEqual(await pay('jun', 1300, { 'Content-Type': 'application/json' }), 401);
+    assert.strictEqual(await pay('jun', 1000), 409); // not the amount owed
+    assert.strictEqual(await pay('ig', 300), 409);
+    assert.strictEqual(await pay('jun', 1300), 200);
+    assert.strictEqual(await pay('jun', 1300), 409); // a second tap can't pay twice
+    assert.deepStrictEqual(await jun(), { source: 'jun', readings: 0, questions: 0, dueCents: 0, monthCents: 300, paidBefore: true });
+
+    db.prepare("UPDATE decision_readings SET payment_status = 'refunded' WHERE reference = 'PAY-1'").run();
+    assert.strictEqual((await jun()).dueCents, -300);
+    assert.strictEqual(await pay('jun', -300), 409);
+    add('PAY-8', 'jun', 'question', 'paid', '-5 days'); // e.g. a late PayNow confirmation
+    assert.strictEqual((await jun()).dueCents, 700);
+    assert.strictEqual(await pay('jun', 700), 200);
+    assert.strictEqual((await jun()).dueCents, 0);
+  });
+});
+
 test('a paid destiny order is generated with year-ahead facts and delivered', async () => {
   let call;
   llm.generateDestinyReading = async (who, facts) => { call = { who, facts }; return { text: '## Hello\n\nA reading.', model: 'stub' }; };

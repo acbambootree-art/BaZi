@@ -271,6 +271,37 @@ const { requireAdmin } = require('../middleware/adminAuth');
 
 const VALID_STATUSES = ['pending', 'paynow_claimed', 'paid', 'refunded', 'rejected'];
 
+// Affiliate commission, S$3 per S$10 reading and S$10 per S$49 question, paid on
+// the 1st for orders placed up to the end of last month (Singapore time).
+// ponytail: flat rates in code; store the amount per order if they ever change.
+const COMMISSION_CENTS = { destiny: 300, question: 1000 };
+// Our own links (bio, comments, ads) earn nobody a commission: ig, ig-comment, ad-meiling-1…
+const OWN_SOURCE = /^(ig|tiktok|rednote|fb|ad|test)(-|$)/;
+const DUE_SQL = "datetime(created_at, '+8 hours') < datetime('now', '+8 hours', 'start of month')";
+
+// An order counts +1 while it is paid for but its commission isn't, and -1 if it
+// was refunded after the commission went out, so refunds come off the next payout.
+function affiliatePayouts(db) {
+  const rows = db.prepare(`
+    SELECT source, product, payment_status = 'paid' AS earned, commission_paid_at IS NOT NULL AS settled,
+           ${DUE_SQL} AS due, COUNT(*) AS n, MAX(commission_paid_at) AS last_paid
+    FROM decision_readings WHERE source IS NOT NULL AND product IN ('destiny', 'question')
+    GROUP BY source, product, earned, settled, due ORDER BY source`).all();
+  const bySource = {};
+  for (const r of rows) {
+    if (OWN_SOURCE.test(r.source) || !(r.earned || r.settled)) continue;
+    const p = bySource[r.source] ||= { source: r.source, readings: 0, questions: 0, dueCents: 0, monthCents: 0, lastPaid: null };
+    const n = (r.earned - r.settled) * r.n;
+    const cents = n * COMMISSION_CENTS[r.product];
+    if (r.due) {
+      p[r.product === 'destiny' ? 'readings' : 'questions'] += n;
+      p.dueCents += cents;
+    } else p.monthCents += cents;
+    if (r.last_paid > (p.lastPaid || '')) p.lastPaid = r.last_paid;
+  }
+  return Object.values(bySource).sort((a, b) => b.dueCents - a.dueCents);
+}
+
 router.get('/admin/orders', adminLimiter, requireAdmin, (req, res) => {
   try {
     const db = getDb();
@@ -280,7 +311,7 @@ router.get('/admin/orders', adminLimiter, requireAdmin, (req, res) => {
       SELECT source, SUM(product = 'destiny') AS destiny, SUM(product = 'question') AS questions, SUM(amount_cents) AS cents
       FROM decision_readings WHERE source IS NOT NULL AND payment_status = 'paid'
       GROUP BY source ORDER BY cents DESC, source`).all();
-    res.json({ orders, sources });
+    res.json({ orders, sources, payouts: affiliatePayouts(db) });
   } catch (err) {
     console.error('[ADMIN] list error:', err);
     res.status(500).json({ error: 'Something went wrong.' });
@@ -314,6 +345,28 @@ router.post('/admin/orders/:ref/status', adminLimiter, requireAdmin, (req, res) 
     res.json({ order: updated });
   } catch (err) {
     console.error('[ADMIN] status update error:', err);
+    res.status(500).json({ error: 'Something went wrong.' });
+  }
+});
+
+// Record that an affiliate has been paid what the dashboard showed. Sends no money.
+router.post('/admin/payouts', adminLimiter, requireAdmin, (req, res) => {
+  try {
+    const { source, dueCents } = req.body || {};
+    const db = getDb();
+    const p = affiliatePayouts(db).find(x => x.source === source);
+    // The amount must still match, so a sale or refund since the page loaded can't slip through.
+    if (!p || p.dueCents <= 0 || p.dueCents !== dueCents) {
+      return res.status(409).json({ error: 'The amount owed has changed. Refresh and check it again.' });
+    }
+    db.transaction(() => {
+      db.prepare(`UPDATE decision_readings SET commission_paid_at = datetime('now')
+        WHERE source = ? AND payment_status = 'paid' AND commission_paid_at IS NULL AND ${DUE_SQL}`).run(source);
+      db.prepare("UPDATE decision_readings SET commission_paid_at = NULL WHERE source = ? AND payment_status != 'paid'").run(source);
+    })();
+    res.json({ payouts: affiliatePayouts(db) });
+  } catch (err) {
+    console.error('[ADMIN] payout error:', err);
     res.status(500).json({ error: 'Something went wrong.' });
   }
 });

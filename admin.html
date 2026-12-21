@@ -69,6 +69,8 @@
   .sources th, .sources td { text-align: right; padding: 8px 12px; border-top: 1px solid var(--border); }
   .sources th { color: var(--sec); font-weight: 500; }
   .sources th:first-child, .sources td:first-child { text-align: left; overflow-wrap: anywhere; }
+  .sources small { display: block; color: var(--sec); font-size: 0.75rem; margin-top: 2px; }
+  .sources .btn { margin-top: 6px; }
   .empty { text-align: center; color: var(--muted); padding: 40px; font-style: italic; }
   .delivered-note { color: #5b9bd5; font-size: 0.8rem; align-self: center; }
 </style>
@@ -95,6 +97,7 @@
       </div>
     </header>
     <div id="summary" class="summary"></div>
+    <div id="payouts"></div>
     <div id="sources"></div>
     <div id="list"></div>
   </div>
@@ -117,9 +120,9 @@ ADMIN.req = async function(url, opts) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, opts);
-      // 401/503 are real auth answers — return them. Anything else that isn't OK
+      // 401/503 are real auth answers and 409 is a real refusal — return them. Anything else that isn't OK
       // (404 or 5xx during a redeploy swap) is transient — retry before failing.
-      if (!res.ok && res.status !== 401 && res.status !== 503) {
+      if (!res.ok && res.status !== 401 && res.status !== 503 && res.status !== 409) {
         lastErr = new Error('status ' + res.status);
         await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
         continue;
@@ -204,6 +207,7 @@ ADMIN.load = async function() {
   const undelivered = orders.filter(o => !o.delivered_at && !['refunded', 'rejected'].includes(o.payment_status)).length;
   sumEl.innerHTML = orders.length + ' order' + (orders.length === 1 ? '' : 's') + ' · <b style="color:var(--accent)">' + undelivered + '</b> awaiting delivery';
 
+  ADMIN.renderPayouts(data.payouts || []);
   const sources = data.sources || [];
   document.getElementById('sources').innerHTML = sources.length ? `<table class="sources">
     <caption>Paid sales by creator link</caption>
@@ -253,10 +257,42 @@ ADMIN.load = async function() {
           : `<span class="delivered-note">Delivered ${e(o.delivered_at)}</span> <button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:false})">Undo</button>`}
         ${ADMIN.followUpBtn(o)}
         ${o.payment_status !== 'rejected' && o.payment_status !== 'paid' ? `<button class="btn ghost danger" onclick="ADMIN.reject('${e(o.reference)}')">Reject</button>` : ''}
+        ${o.payment_status === 'paid' ? `<button class="btn ghost danger" onclick="ADMIN.refund('${e(o.reference)}')">Mark Refunded</button>` : ''}
         <button class="btn ghost danger" onclick="ADMIN.remove('${e(o.reference)}')">Delete</button>
       </div>
     </div>`;
   }).join('');
+};
+
+// Affiliates: what each is owed for orders up to the end of last month.
+ADMIN.money = c => (c < 0 ? '−' : '') + 'S$' + Math.abs(c / 100).toFixed(0);
+ADMIN.renderPayouts = function(payouts) {
+  document.getElementById('payouts').innerHTML = payouts.length ? `<table class="sources">
+    <caption>Affiliate payouts</caption>
+    <tr><th>Affiliate</th><th>Owed to end of last month</th><th>This month so far</th></tr>
+    ${payouts.map(p => `<tr>
+      <td>${ADMIN.esc(p.source)}${p.lastPaid ? '<small>Last paid ' + new Date(p.lastPaid.replace(' ', 'T') + 'Z').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }) + '</small>' : ''}</td>
+      <td>${ADMIN.money(p.dueCents)}
+        ${p.dueCents > 0 ? `<small>${p.readings} × S$10 reading, ${p.questions} × S$49 question</small>` : ''}
+        ${p.dueCents < 0 ? '<small>Refunded after payout. Comes off the next one.</small>' : ''}
+        ${p.dueCents > 0 ? `<button class="btn" onclick="ADMIN.markPayout('${ADMIN.esc(p.source)}', ${p.dueCents}, this)">Mark paid</button>` : ''}</td>
+      <td>${ADMIN.money(p.monthCents)}</td></tr>`).join('')}
+  </table>` : '';
+};
+
+ADMIN.markPayout = async function(source, dueCents, btn) {
+  if (!confirm('Have you already sent ' + ADMIN.money(dueCents) + ' to ' + source + '? This only records it and cannot be undone.')) return;
+  btn.disabled = true;
+  let res, data;
+  try {
+    ({ res, data } = await ADMIN.req('/api/admin/payouts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source, dueCents }),
+    }));
+  } catch (e) { btn.disabled = false; return alert('Could not confirm it was saved. Refresh and check the amount owed.'); }
+  if (res.ok) return ADMIN.renderPayouts(data.payouts);
+  if (res.status === 401) return ADMIN.logout();
+  btn.disabled = false;
+  alert(data.error || ('Failed (' + res.status + ')'));
 };
 
 // Follow-up email: S$10 readings only, from 3 days after delivery, once.
@@ -283,6 +319,10 @@ ADMIN.followUp = async function(ref, btn) {
 
 ADMIN.reject = function(ref) {
   if (confirm('Reject ' + ref + ' as spam? It stays in the list, greyed out, and no reading is sent.')) ADMIN.setStatus(ref, { paymentStatus: 'rejected' });
+};
+
+ADMIN.refund = function(ref) {
+  if (confirm('Mark ' + ref + ' as refunded? This sends no money: refund the customer in Stripe or PayNow yourself. Any affiliate commission for it is cancelled.')) ADMIN.setStatus(ref, { paymentStatus: 'refunded' });
 };
 
 ADMIN.remove = async function(ref) {
