@@ -50,6 +50,12 @@ function timeToBranch(hhmm) {
   return Math.floor(((h + 1) % 24) / 2);
 }
 
+// Creator tag from a /destiny?ct=… link. Cleaned rather than refused: a mangled
+// link must never stop someone from buying.
+function cleanSource(v) {
+  return typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40) || null : null;
+}
+
 // ─── Lazy Stripe client (only if configured) ────────────────
 let stripeClient;
 function getStripe() {
@@ -104,6 +110,7 @@ async function createOrder(req, res, productKey) {
       birthYear, birthMonth, birthDay, gender, chartSummary,
     } = req.body;
     const topic = productKey === 'destiny' ? req.body.topic || null : null;
+    const source = productKey === 'destiny' ? cleanSource(req.body.source) : null;
     let { birthHour } = req.body;
     if (productKey === 'destiny') {
       const branch = timeToBranch(req.body.birthTime);
@@ -122,12 +129,12 @@ async function createOrder(req, res, productKey) {
     db.prepare(`
       INSERT INTO decision_readings
         (reference, product, name, email, phone, question, language,
-         birth_year, birth_month, birth_day, birth_hour, gender, chart_summary, topic,
+         birth_year, birth_month, birth_day, birth_hour, gender, chart_summary, topic, source,
          amount_cents, currency, payment_method, payment_status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
     `).run(
       reference, productKey, name, email, phone || null, question, language,
-      toInt(birthYear), toInt(birthMonth), toInt(birthDay), toInt(birthHour), gender || null, chartSummary || null, topic,
+      toInt(birthYear), toInt(birthMonth), toInt(birthDay), toInt(birthHour), gender || null, chartSummary || null, topic, source,
       product.cents, CURRENCY, paymentMethod
     );
 
@@ -217,12 +224,12 @@ router.post('/destiny-reading/:ref/question', orderLimiter, dropBlankQuestions, 
     db.prepare(`
       INSERT INTO decision_readings
         (reference, product, name, email, phone, question, language,
-         birth_year, birth_month, birth_day, birth_hour, gender,
+         birth_year, birth_month, birth_day, birth_hour, gender, source,
          amount_cents, currency, payment_method, payment_status)
-      VALUES (?, 'question', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stripe', 'pending')
+      VALUES (?, 'question', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stripe', 'pending')
     `).run(
       reference, src.name, src.email, req.body.phone, question, src.language,
-      src.birth_year, src.birth_month, src.birth_day, src.birth_hour, src.gender,
+      src.birth_year, src.birth_month, src.birth_day, src.birth_hour, src.gender, src.source,
       product.cents, CURRENCY
     );
     res.json({ method: 'stripe', reference, checkoutUrl: paymentLinkUrl(product.paymentLink, reference, src.email) });
@@ -268,7 +275,12 @@ router.get('/admin/orders', adminLimiter, requireAdmin, (req, res) => {
   try {
     const db = getDb();
     const orders = db.prepare('SELECT * FROM decision_readings ORDER BY id DESC LIMIT 300').all();
-    res.json({ orders });
+    // Paid sales per creator link, over every order (not just the 300 listed).
+    const sources = db.prepare(`
+      SELECT source, SUM(product = 'destiny') AS destiny, SUM(product = 'question') AS questions, SUM(amount_cents) AS cents
+      FROM decision_readings WHERE source IS NOT NULL AND payment_status = 'paid'
+      GROUP BY source ORDER BY cents DESC, source`).all();
+    res.json({ orders, sources });
   } catch (err) {
     console.error('[ADMIN] list error:', err);
     res.status(500).json({ error: 'Something went wrong.' });
@@ -378,4 +390,4 @@ function stripeWebhook(req, res) {
   res.json({ received: true });
 }
 
-module.exports = { router, stripeWebhook, _internal: { timeToBranch } };
+module.exports = { router, stripeWebhook, _internal: { timeToBranch, cleanSource } };

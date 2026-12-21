@@ -64,6 +64,11 @@
     color: var(--sec); white-space: pre-wrap; line-height: 1.6; margin-bottom: 12px; font-family: ui-monospace, monospace; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .actions .btn { font-size: 0.76rem; padding: 7px 13px; }
+  .sources { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); font-size: 0.85rem; margin-bottom: 18px; }
+  .sources caption { text-align: left; color: var(--accent); font-weight: 600; padding-bottom: 8px; }
+  .sources th, .sources td { text-align: right; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .sources th { color: var(--sec); font-weight: 500; }
+  .sources th:first-child, .sources td:first-child { text-align: left; overflow-wrap: anywhere; }
   .empty { text-align: center; color: var(--muted); padding: 40px; font-style: italic; }
   .delivered-note { color: #5b9bd5; font-size: 0.8rem; align-self: center; }
 </style>
@@ -90,6 +95,7 @@
       </div>
     </header>
     <div id="summary" class="summary"></div>
+    <div id="sources"></div>
     <div id="list"></div>
   </div>
 
@@ -198,6 +204,13 @@ ADMIN.load = async function() {
   const undelivered = orders.filter(o => !o.delivered_at && !['refunded', 'rejected'].includes(o.payment_status)).length;
   sumEl.innerHTML = orders.length + ' order' + (orders.length === 1 ? '' : 's') + ' · <b style="color:var(--accent)">' + undelivered + '</b> awaiting delivery';
 
+  const sources = data.sources || [];
+  document.getElementById('sources').innerHTML = sources.length ? `<table class="sources">
+    <caption>Paid sales by creator link</caption>
+    <tr><th>Creator</th><th>S$10</th><th>S$49</th><th>Total</th></tr>
+    ${sources.map(s => `<tr><td>${ADMIN.esc(s.source)}</td><td>${s.destiny}</td><td>${s.questions}</td><td>S$${(s.cents / 100).toFixed(0)}</td></tr>`).join('')}
+  </table>` : '';
+
   if (!orders.length) { listEl.innerHTML = '<div class="empty">No orders yet.</div>'; return; }
 
   listEl.innerHTML = orders.map(o => {
@@ -226,6 +239,7 @@ ADMIN.load = async function() {
         <span>Language: <b>${e(ADMIN.LANG[o.language] || o.language)}</b></span>
         <span>Birth: ${e(birth)}</span>
         ${o.topic ? '<span>Topic: <b>' + e(o.topic) + '</b></span>' : ''}
+        ${o.source ? '<span>From: <b>' + e(o.source) + '</b></span>' : ''}
         ${o.paynow_reference ? '<span>PayNow ref: ' + e(o.paynow_reference) + '</span>' : ''}
       </div>
       ${o.chart_summary ? '<div class="chart">' + e(o.chart_summary) + '</div>' : ''}

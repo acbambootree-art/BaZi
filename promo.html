@@ -509,6 +509,17 @@ async function api(path, data) {
   return j;
 }
 
+// Creator links: /destiny?ct=meiling. Remembered for 30 days, so someone who
+// comes back later to buy still counts for the last creator who sent them.
+let source = new URLSearchParams(location.search).get('ct') || '';
+try {
+  if (source) localStorage.setItem('gg-ct', JSON.stringify({ ct: source, at: Date.now() }));
+  else {
+    const saved = JSON.parse(localStorage.getItem('gg-ct'));
+    if (saved && Date.now() - saved.at < 30 * 864e5) source = saved.ct;
+  }
+} catch (e) {} // storage blocked: the tag still works for this visit
+
 // Payment options (also wakes the API server, which can sleep between visits)
 fetch('/api/payment-config').then(r => r.json()).then(cfg => {
   if (cfg.destinyCardEnabled) { $('opt-card').hidden = false; $('opt-card').querySelector('input').checked = true; }
@@ -663,7 +674,7 @@ $('form').onsubmit = async e => {
   const request = api('/api/destiny-reading', {
     name: v('name'), email: v('email'), phone: v('phone'),
     birthYear: y, birthMonth: +m, birthDay: +d, birthTime: v('tob'),
-    gender: v('gender'), language: v('lang'), topic: topic.value,
+    gender: v('gender'), language: v('lang'), topic: topic.value, source,
     paymentMethod: document.querySelector('input[name=pay]:checked').value,
   });
   const reveal = reduced ? Promise.resolve() : playReveal();

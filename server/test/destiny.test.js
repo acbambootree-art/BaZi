@@ -10,7 +10,7 @@ process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'destiny-'
 delete process.env.RESEND_API_KEY; // emails log to console instead of sending
 process.env.ANTHROPIC_API_KEY = 'test-key'; // generation itself is stubbed below
 
-const { _internal: { timeToBranch } } = require('../routes/decisionReading');
+const { _internal: { timeToBranch, cleanSource } } = require('../routes/decisionReading');
 const llm = require('../services/llm');
 const { fulfillOrder } = require('../services/fulfillment');
 const { getDb } = require('../db/init');
@@ -69,6 +69,28 @@ test('the topic is saved with the order and reaches the reading; unknown topics 
     assert.strictEqual(old.status, 200);
     assert.strictEqual(topicOf((await old.json()).reference), null);
     assert.strictEqual((await order(base, { topic: 'lottery' })).status, 400);
+  });
+});
+
+test('a creator link is saved on the order, follows the S$49 question, and adds up in the dashboard', async () => {
+  process.env.ADMIN_KEY = 'adm-test';
+  const db = getDb();
+  const post = (base, body, path = '') => fetch(`${base}/api/destiny-reading${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const sourceOf = ref => db.prepare('SELECT source FROM decision_readings WHERE reference = ?').get(ref).source;
+  await withServer(async base => {
+    const { reference } = await (await post(base, { ...ORDER, source: '@Mei.Ling_88' })).json();
+    assert.strictEqual(sourceOf(reference), 'mei.ling_88');
+    const q = await (await post(base, { questions: ['Should I change jobs?'], phone: '+65 8123 4567' }, `/${reference}/question`)).json();
+    assert.strictEqual(sourceOf(q.reference), 'mei.ling_88');
+    // A missing or mangled tag never blocks the sale
+    for (const bad of [undefined, '', '<<>>', { a: 1 }, ['x']]) assert.strictEqual(cleanSource(bad), null);
+    const odd = await post(base, { ...ORDER, source: '<<>>' });
+    assert.strictEqual(odd.status, 200);
+    assert.strictEqual(sourceOf((await odd.json()).reference), null);
+    const sources = async () => (await (await fetch(`${base}/api/admin/orders`, { headers: { 'x-admin-key': 'adm-test' } })).json()).sources;
+    assert.deepStrictEqual(await sources(), []); // unpaid orders don't count
+    db.prepare("UPDATE decision_readings SET payment_status = 'paid' WHERE source = 'mei.ling_88'").run();
+    assert.deepStrictEqual(await sources(), [{ source: 'mei.ling_88', destiny: 1, questions: 1, cents: 5900 }]);
   });
 });
 

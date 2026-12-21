@@ -303,6 +303,7 @@ async function sendOrderNotification(order) {
       <tr><td style="color:#9a9590">Language</td><td>${esc(LANG_LABEL[order.language] || order.language)}</td></tr>
       <tr><td style="color:#9a9590">Birth</td><td>${esc(birth)}</td></tr>
       ${order.topic ? `<tr><td style="color:#9a9590">Topic</td><td>${esc(order.topic)}</td></tr>` : ''}
+      ${order.source ? `<tr><td style="color:#9a9590">Came from</td><td>${esc(order.source)}</td></tr>` : ''}
       <tr><td style="color:#9a9590">Payment</td><td>${esc(order.payment_method)}${order.paynow_reference ? ` · ref: ${esc(order.paynow_reference)}` : ''}</td></tr>
     </table>
 
