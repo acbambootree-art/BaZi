@@ -103,6 +103,7 @@ async function createOrder(req, res, productKey) {
       language = 'both', paymentMethod,
       birthYear, birthMonth, birthDay, gender, chartSummary,
     } = req.body;
+    const topic = productKey === 'destiny' ? req.body.topic || null : null;
     let { birthHour } = req.body;
     if (productKey === 'destiny') {
       const branch = timeToBranch(req.body.birthTime);
@@ -121,12 +122,12 @@ async function createOrder(req, res, productKey) {
     db.prepare(`
       INSERT INTO decision_readings
         (reference, product, name, email, phone, question, language,
-         birth_year, birth_month, birth_day, birth_hour, gender, chart_summary,
+         birth_year, birth_month, birth_day, birth_hour, gender, chart_summary, topic,
          amount_cents, currency, payment_method, payment_status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
     `).run(
       reference, productKey, name, email, phone || null, question, language,
-      toInt(birthYear), toInt(birthMonth), toInt(birthDay), toInt(birthHour), gender || null, chartSummary || null,
+      toInt(birthYear), toInt(birthMonth), toInt(birthDay), toInt(birthHour), gender || null, chartSummary || null, topic,
       product.cents, CURRENCY, paymentMethod
     );
 

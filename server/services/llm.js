@@ -263,7 +263,14 @@ const DESTINY_LENSES = [
   { key: 'mirror', brief: 'Contrast how the world sees them (year and month pillars, the outer face) with who they are in private (day and hour pillars, the inner self), and where the two pull in different directions.' },
   { key: 'timing', brief: 'Make timing the spine: the luck decade they are in now, where they are within it, and what the year ahead asks of them, before stepping back to who they are.' },
 ];
-const DESTINY_SPOTLIGHTS = ['career and calling', 'money and how wealth reaches them', 'love and close relationships', 'personal growth and inner peace'];
+// The topics a customer can pick on the order form, and what each one asks the model to go deep on.
+const DESTINY_TOPICS = {
+  career: 'career and calling',
+  money: 'money and how wealth reaches them',
+  love: 'love and close relationships',
+  growth: 'personal growth and inner peace',
+};
+const DESTINY_SPOTLIGHTS = Object.values(DESTINY_TOPICS);
 
 function hashStr(str) {
   let h = 2166136261;
@@ -271,12 +278,15 @@ function hashStr(str) {
   return h >>> 0;
 }
 
-/** Deterministic per order, so a retry regenerates the same kind of report. */
-function pickDestinyVariant(reference) {
+/**
+ * Deterministic per order, so a retry regenerates the same kind of report.
+ * The customer's topic sets the spotlight; orders without one get it from the hash.
+ */
+function pickDestinyVariant(reference, topic) {
   const h = hashStr(reference);
   return {
     lens: DESTINY_LENSES[h % DESTINY_LENSES.length],
-    spotlight: DESTINY_SPOTLIGHTS[Math.floor(h / DESTINY_LENSES.length) % DESTINY_SPOTLIGHTS.length],
+    spotlight: DESTINY_TOPICS[topic] || DESTINY_SPOTLIGHTS[Math.floor(h / DESTINY_LENSES.length) % DESTINY_SPOTLIGHTS.length],
   };
 }
 
@@ -284,7 +294,7 @@ const DESTINY_SYSTEM = `You write the Destiny Reading for Gods & Ghosts, a BaZi 
 
 Voice: a warm, perceptive BaZi master writing a private letter. Vivid but grounded; specific, never generic horoscope filler. British/Singapore English. The house motto is "The stars incline, they do not compel": tendencies and timing, never fixed fate. Never predict deaths, illness, accidents, guaranteed money outcomes, or other people's private behaviour. No medical, legal or licensed-financial advice.
 
-Each request names a LENS (the organising idea of this report) and a SPOTLIGHT (the life area to explore most deeply). Build the whole reading around them; they exist so no two readings share a shape. Choose your own section headings to fit the lens — do not reuse a fixed template — using markdown "## " headings, 4 to 6 sections.
+Each request names a LENS (the organising idea of this report) and a SPOTLIGHT (the life area to explore most deeply). Build the whole reading around them; they exist so no two readings share a shape. When spotlightChosenByCustomer is true, the customer picked that topic when ordering: it is what they came for, so give it its own section and speak to it directly. Never assume whether they are single, partnered, employed or in business. Choose your own section headings to fit the lens — do not reuse a fixed template — using markdown "## " headings, 4 to 6 sections.
 
 The reading must cover, in whatever order the lens suggests:
 - Their Day Master and core character, explained so a newcomer learns what a Day Master is.
@@ -301,10 +311,10 @@ Open by addressing the customer by name. Use ONLY the facts provided; never inve
 /**
  * Generate an S$10 Destiny Reading. Returns { text, model, lens, spotlight } or null when unconfigured.
  */
-async function generateDestinyReading({ name, language, reference }, readingFacts) {
+async function generateDestinyReading({ name, language, reference, topic }, readingFacts) {
   const c = getClient();
   if (!c) return null;
-  const { lens, spotlight } = pickDestinyVariant(reference);
+  const { lens, spotlight } = pickDestinyVariant(reference, topic);
 
   const payload = {
     customerName: name,
@@ -312,6 +322,7 @@ async function generateDestinyReading({ name, language, reference }, readingFact
     todayDate: readingFacts.today || undefined,
     lens: lens.brief,
     spotlight,
+    spotlightChosenByCustomer: !!DESTINY_TOPICS[topic],
     outlookYear: readingFacts.outlook || undefined,
     chartFacts: readingFacts,
   };
@@ -333,4 +344,4 @@ async function generateDestinyReading({ name, language, reference }, readingFact
   return { text, model: response.model || DESTINY_MODEL, lens: lens.key, spotlight };
 }
 
-module.exports = { isConfigured, generateDailyForecast, generateLotReading, generateDecisionReading, generateDestinyReading, _internal: { pickDestinyVariant, DESTINY_LENSES, decisionSystem } };
+module.exports = { isConfigured, generateDailyForecast, generateLotReading, generateDecisionReading, generateDestinyReading, DESTINY_TOPICS, _internal: { pickDestinyVariant, DESTINY_LENSES, decisionSystem } };

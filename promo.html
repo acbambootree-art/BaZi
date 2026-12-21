@@ -195,9 +195,10 @@ h1 .w:nth-child(3) { animation-delay: .85s; }
   padding: 10px 22px calc(24px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #151629, #0b0c18); border: 1px solid rgba(232,199,111,.25); border-bottom: 0;
   border-radius: 22px 22px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.6);
+  max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain;
   transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.9,.25,1);
 }
-.open .sheet { transform: none; }
+.open #sheet { transform: none; }
 .open .sheet-bg { opacity: 1; pointer-events: auto; }
 .grab { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); margin: 0 auto 16px; }
 .sheet h2 { font-family: var(--display); font-size: 21px; font-weight: 700; letter-spacing: .04em; color: var(--gold-hi); }
@@ -229,6 +230,7 @@ fieldset { border: 0; }
 .pay-opts span { display: block; text-align: center; padding: 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); font-size: 15px; color: var(--text); }
 .pay-opts input:checked + span { border-color: var(--gold); background: rgba(232,199,111,.12); color: var(--gold-hi); font-weight: 600; }
 .pay-opts input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.topic-opts label { flex: 1 1 calc(50% - 5px); }
 .btn[disabled] { opacity: .65; cursor: wait; animation: none; }
 .panel-open #panel { transform: none; }
 .panel-open .sheet-bg { opacity: 1; pointer-events: auto; }
@@ -346,6 +348,13 @@ fieldset { border: 0; }
       <select id="gender" required><option value="">Select</option><option value="male">Male</option><option value="female">Female</option></select></div>
     <div><label for="lang">Reading in</label>
       <select id="lang"><option value="en">English</option><option value="zh">中文</option><option value="both">Both</option></select></div>
+    <fieldset class="full pay-opts topic-opts" id="topic-opts">
+      <legend>What do you most want to know about?</legend>
+      <label><input type="radio" name="topic" value="love"><span>Love · 感情</span></label>
+      <label><input type="radio" name="topic" value="career"><span>Career · 事业</span></label>
+      <label><input type="radio" name="topic" value="money"><span>Money · 财运</span></label>
+      <label><input type="radio" name="topic" value="growth"><span>Inner self · 内心</span></label>
+    </fieldset>
     <div class="full"><label for="phone">WhatsApp (optional)</label><input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+65"></div>
     <fieldset class="full pay-opts" id="pay-opts">
       <legend>Pay with</legend>
@@ -517,6 +526,12 @@ $('form').onsubmit = async e => {
     $('err').textContent = 'Please fill in your name, a valid email, birth date and gender.';
     return;
   }
+  const topic = document.querySelector('input[name=topic]:checked');
+  if (!topic) {
+    $('err').textContent = 'Please choose what you most want to know about.';
+    document.querySelector('input[name=topic]').focus();
+    return;
+  }
   $('err').textContent = '';
   const buy = $('buy');
   buy.disabled = true; buy.textContent = 'One moment…';
@@ -525,7 +540,7 @@ $('form').onsubmit = async e => {
   const request = api('/api/destiny-reading', {
     name: v('name'), email: v('email'), phone: v('phone'),
     birthYear: y, birthMonth: +m, birthDay: +d, birthTime: v('tob'),
-    gender: v('gender'), language: v('lang'),
+    gender: v('gender'), language: v('lang'), topic: topic.value,
     paymentMethod: document.querySelector('input[name=pay]:checked').value,
   });
   const reveal = reduced ? Promise.resolve() : playReveal();

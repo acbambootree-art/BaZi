@@ -225,6 +225,7 @@ ADMIN.load = async function() {
         <span>${o.phone ? e(o.phone) : '<span style="color:var(--muted)">no phone</span>'}</span>
         <span>Language: <b>${e(ADMIN.LANG[o.language] || o.language)}</b></span>
         <span>Birth: ${e(birth)}</span>
+        ${o.topic ? '<span>Topic: <b>' + e(o.topic) + '</b></span>' : ''}
         ${o.paynow_reference ? '<span>PayNow ref: ' + e(o.paynow_reference) + '</span>' : ''}
       </div>
       ${o.chart_summary ? '<div class="chart">' + e(o.chart_summary) + '</div>' : ''}

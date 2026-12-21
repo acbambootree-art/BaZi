@@ -302,6 +302,7 @@ async function sendOrderNotification(order) {
       <tr><td style="color:#9a9590">Phone</td><td>${esc(order.phone) || '—'}</td></tr>
       <tr><td style="color:#9a9590">Language</td><td>${esc(LANG_LABEL[order.language] || order.language)}</td></tr>
       <tr><td style="color:#9a9590">Birth</td><td>${esc(birth)}</td></tr>
+      ${order.topic ? `<tr><td style="color:#9a9590">Topic</td><td>${esc(order.topic)}</td></tr>` : ''}
       <tr><td style="color:#9a9590">Payment</td><td>${esc(order.payment_method)}${order.paynow_reference ? ` · ref: ${esc(order.paynow_reference)}` : ''}</td></tr>
     </table>
 
@@ -571,6 +572,7 @@ async function sendFulfillmentAlert(order, reason) {
     <h2 style="color:#e07a5f;margin:0 0 10px">${productName(order)} needs manual fulfillment</h2>
     <p style="color:#cfcadf;font-size:14px;line-height:1.7">Order <strong style="color:#c9a44a">${esc(order.reference)}</strong> for ${esc(order.name)} (${esc(order.email)}).</p>
     <p style="color:#cfcadf;font-size:14px;line-height:1.7">${esc(reason)}</p>
+    ${order.topic ? `<p style="color:#cfcadf;font-size:14px;line-height:1.7">Topic they chose: <strong style="color:#c9a44a">${esc(order.topic)}</strong></p>` : ''}
     ${questionBox(order, 'Their question')}
   </div>`;
   return sendEmail({

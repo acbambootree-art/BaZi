@@ -39,6 +39,39 @@ test('reports vary across orders but are stable per order', () => {
   assert.ok(seen.size >= 20, `only ${seen.size} lens/spotlight combinations used`);
 });
 
+test('the chosen topic sets the spotlight; no topic falls back to the per-order pick', () => {
+  const { pickDestinyVariant } = llm._internal;
+  const ref = 'DST-0A1B2C3D';
+  for (const [topic, spotlight] of Object.entries(llm.DESTINY_TOPICS)) {
+    assert.deepStrictEqual(pickDestinyVariant(ref, topic), { ...pickDestinyVariant(ref), spotlight });
+  }
+  assert.deepStrictEqual(pickDestinyVariant(ref, null), pickDestinyVariant(ref));
+  // Every topic offered on the order form is one the server accepts, and vice versa
+  const form = fs.readFileSync(path.join(__dirname, '../../promo.html'), 'utf8');
+  const offered = [...form.matchAll(/name="topic" value="(\w+)"/g)].map(m => m[1]);
+  assert.deepStrictEqual(offered.sort(), Object.keys(llm.DESTINY_TOPICS).sort());
+});
+
+test('the topic is saved with the order and reaches the reading; unknown topics are refused', async () => {
+  const order = (base, extra) => fetch(`${base}/api/destiny-reading`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...ORDER, ...extra }) });
+  const db = getDb();
+  const topicOf = ref => db.prepare('SELECT topic FROM decision_readings WHERE reference = ?').get(ref).topic;
+  await withServer(async base => {
+    const { reference } = await (await order(base, { topic: 'love' })).json();
+    assert.strictEqual(topicOf(reference), 'love');
+    let who;
+    llm.generateDestinyReading = async w => { who = w; return { text: 'Reading', model: 'stub' }; };
+    db.prepare("UPDATE decision_readings SET payment_status = 'paid' WHERE reference = ?").run(reference);
+    assert.deepStrictEqual(await fulfillOrder(reference), { delivered: true });
+    assert.strictEqual(who.topic, 'love');
+
+    const old = await order(base, {}); // a page loaded before the picker existed
+    assert.strictEqual(old.status, 200);
+    assert.strictEqual(topicOf((await old.json()).reference), null);
+    assert.strictEqual((await order(base, { topic: 'lottery' })).status, 400);
+  });
+});
+
 test('a paid destiny order is generated with year-ahead facts and delivered', async () => {
   let call;
   llm.generateDestinyReading = async (who, facts) => { call = { who, facts }; return { text: '## Hello\n\nA reading.', model: 'stub' }; };

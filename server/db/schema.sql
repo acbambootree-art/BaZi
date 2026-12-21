@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS decision_readings (
   birth_hour INTEGER,
   gender TEXT,
   chart_summary TEXT,
+  topic TEXT,
   product TEXT NOT NULL DEFAULT 'decision',
   amount_cents INTEGER NOT NULL DEFAULT 4800,
   currency TEXT NOT NULL DEFAULT 'SGD',

@@ -1,4 +1,5 @@
 const { body, validationResult } = require('express-validator');
+const { DESTINY_TOPICS } = require('../services/llm');
 
 /**
  * Validation rules for the registration endpoint.
@@ -127,6 +128,8 @@ const destinyReadingRules = [
   body('birthDay').isInt({ min: 1, max: 31 }).withMessage('Please enter your birth date'),
   body('birthTime').optional({ values: 'falsy' }).matches(/^([01]?\d|2[0-3]):[0-5]\d$/).withMessage('Invalid birth time'),
   body('gender').isIn(['male', 'female']).withMessage('Please choose a gender'),
+  // Optional so a page loaded before the picker existed can still order.
+  body('topic').optional({ values: 'falsy' }).isIn(Object.keys(DESTINY_TOPICS)).withMessage('Please choose a topic from the list'),
 ];
 
 // S$49 reading: one to three questions. Blank extra boxes are dropped before this runs.

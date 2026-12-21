@@ -101,6 +101,7 @@ async function fulfillOrder(reference) {
           name: order.name,
           language: order.language,
           reference: order.reference,
+          topic: order.topic,
         }, readingFacts);
       } else {
         generated = await llm.generateDecisionReading({
