@@ -541,6 +541,125 @@ async function sendFollowUp(order) {
   }
 }
 
+// Left the S$10 order form at the Stripe step: one reminder, straight back to payment.
+const REMINDER_TOPIC = { love: 'love', career: 'your career', money: 'money', growth: 'your inner self' };
+const BIRTH_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// Their real Four Pillars, shown in the reminder; what they mean stays in the paid reading.
+function reminderPillars(order) {
+  if (!order.birth_year || !order.birth_month || !order.birth_day) return null;
+  try {
+    return require('./facts').computeReadingFacts({
+      birthYear: order.birth_year, birthMonth: order.birth_month, birthDay: order.birth_day,
+      hourBranch: order.birth_hour == null ? -1 : order.birth_hour, gender: order.gender || undefined,
+    }, new Date().toISOString().slice(0, 10));
+  } catch (e) {
+    return null; // a chart that will not compute must never stop the reminder
+  }
+}
+
+function pillarsCard(f, topic) {
+  if (!f || !f.pillars || !f.dayMaster) return '';
+  const cell = (label, zh, pillar, isDay) => {
+    const stem = pillar && pillar.stem, branch = pillar && pillar.branch;
+    const col = el => (EL[el] || {}).color || GG.mute;
+    return `<td width="25%" style="padding:0 4px;vertical-align:top">
+      <div style="border:1px solid ${isDay ? GG.gold : GG.line};border-radius:12px;background:${isDay ? '#16140c' : '#0a0d1d'};padding:10px 0 9px;text-align:center">
+        <div style="font-family:${GG.ui};font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:${isDay ? GG.gold : GG.mute}">${label}</div>
+        <div style="font-family:${GG.zh};font-size:12px;color:${GG.mute};margin-bottom:4px">${zh}</div>
+        <div style="font-family:${GG.zh};font-size:30px;line-height:1.15;font-weight:700;color:${stem ? col(stem.element) : GG.mute}">${stem ? stem.zh : '?'}</div>
+        <div style="font-family:${GG.zh};font-size:30px;line-height:1.15;font-weight:700;color:${branch ? col(branch.element) : GG.mute}">${branch ? branch.zh : '?'}</div>
+        <div style="font-family:${GG.ui};font-size:11px;color:${GG.sec};margin-top:5px">${branch ? branch.animal : 'unknown'}</div>
+      </div></td>`;
+  };
+  const P = f.pillars, dm = f.dayMaster;
+  const el = EL[String(dm.element).toLowerCase()] || {};
+  const [icon, image] = DAY_MASTER_IMAGE[dm.stem] || ['', ''];
+  return ggPanel(`${ggTitle('命', 'Your Four Pillars are cast')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+      ${cell('Year', '年', P.year)}${cell('Month', '月', P.month)}${cell('Day', '日 · you', P.day, true)}${cell('Hour', '時', P.hour)}
+    </tr></table>
+    <div style="font-family:${GG.ui};font-size:15px;line-height:1.6;color:${GG.text};text-align:center;margin:16px 4px 0">
+      Your Day Master is <strong style="color:${el.color || GG.gold}">${dm.stem} ${cap(dm.polarity || '')} ${el.en || ''}</strong>${image ? `: ${icon} ${image}.` : '.'}
+    </div>
+    <div style="margin:14px 0 0;padding:12px 14px;border:1px dashed ${GG.goldDeep};border-radius:12px;text-align:center;font-family:${GG.ui};font-size:14px;line-height:1.55;color:${GG.sec}">
+      &#128274; What this chart says about ${topic ? `<strong style="color:${GG.goldHi}">${topic}</strong>` : 'your 2027'} is written in your reading.
+    </div>`);
+}
+
+function paymentReminderHtml(order, payUrl) {
+  const first = displayName(order.name).split(' ')[0] || 'friend';
+  const born = order.birth_day && order.birth_month && order.birth_year
+    ? `${order.birth_day} ${BIRTH_MONTHS[order.birth_month - 1]} ${order.birth_year}` : '';
+  const topic = REMINDER_TOPIC[order.topic];
+  const p = t => `<p style="margin:0 0 16px;font-family:${GG.ui};font-size:16px;line-height:1.75;color:${GG.text}">${t}</p>`;
+  const gold = t => `<strong style="color:${GG.goldHi}">${t}</strong>`;
+  const row = (zh, t) => `<tr><td style="width:30px;padding:7px 0;vertical-align:top;font-family:${GG.zh};font-size:15px;color:${GG.goldHi}">${zh}</td>
+    <td style="padding:7px 0;font-family:${GG.ui};font-size:15px;line-height:1.55;color:${GG.text}">${t}</td></tr>`;
+  const button = label => `<div style="text-align:center;margin:26px 0 10px">
+      <a href="${payUrl}" style="display:inline-block;padding:18px 28px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:14px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">${label}</a>
+    </div>`;
+  // Cinnabar seal: the guarantee, stamped like a master's chop.
+  const seal = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:6px 0 18px"><tr>
+      <td width="70" style="vertical-align:middle"><div style="width:56px;height:56px;border:2px solid ${GG.cinnabar};border-radius:8px;background:#1d0c08;text-align:center;line-height:56px;font-family:${GG.zh};font-size:30px;font-weight:700;color:${GG.cinnabar}">保</div></td>
+      <td style="vertical-align:middle;font-family:${GG.ui};font-size:15px;line-height:1.6;color:${GG.text}">${gold('The risk is all mine.')} If your reading does not sound like you, reply and I refund every cent. No questions asked.</td>
+    </tr></table>`;
+  const deadline = `<div style="text-align:center;margin:0 0 22px"><span style="display:inline-block;padding:8px 16px;border:1px solid ${GG.cinnabar};border-radius:99px;font-family:${GG.ui};font-size:13px;letter-spacing:0.04em;color:#f3b4a6">S$10 only until Chinese New Year &middot; 6 Feb</span></div>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"></head>
+<body style="margin:0;padding:0;background:${GG.night}">
+<div style="display:none;max-height:0;overflow:hidden">Your chart is cast. Your reading is one step away.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${GG.night}" bgcolor="${GG.night}"><tr><td align="center" style="padding:0">
+<div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text};text-align:left">
+  <img src="${ASSET}/reminder-hero.jpg" width="600" alt="Your Four Pillars, waiting on a scroll" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+  <div style="padding:0 22px">
+    <div style="text-align:center;padding-top:18px">
+      <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
+      <h1 style="font-family:${GG.display};font-size:28px;line-height:1.2;font-weight:700;color:${GG.gold};margin:16px 0 0">Your chart is cast.<br>It is waiting for you.</h1>
+    </div>
+    ${ggDivider()}
+    ${p(`${esc(first)},`)}
+    ${p(`You did the hard part. You gave us the moment you were born${born ? ` (${gold(esc(born))})` : ''}, and your Four Pillars are set. Then the payment did not go through, so your reading is on hold.`)}
+    ${pillarsCard(reminderPillars(order), topic)}
+    ${button('Unlock my reading &middot; S$10')}
+    <div style="text-align:center;font-family:${GG.ui};font-size:13px;color:${GG.mute};margin-bottom:24px">Your details are saved. One tap and you are done.</div>
+    ${ggPanel(`<div style="font-family:${GG.display};font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:${GG.gold};margin-bottom:8px">What you get</div>
+      <table role="presentation" cellspacing="0" cellpadding="0">
+        ${row('命', 'Who you really are: your Day Master and core character')}
+        ${row('行', 'Your five elements: balance, lucky colours and directions')}
+        ${row('运', 'Your 2027 Goat Year: career, wealth and love')}
+        ${topic ? row('✦', `A section just on ${gold(topic)}, the thing you told us you most want to know`) : ''}
+      </table>
+      <div style="font-family:${GG.ui};font-size:14px;line-height:1.6;color:${GG.sec};margin-top:12px">A written report, emailed to you within 24 hours. A sit-down reading with a master usually costs S$50 or more. Yours is ${gold('S$10')}.</div>`)}
+    ${seal}
+    ${deadline}
+    ${button('Unlock my reading &middot; S$10')}
+    <p style="margin:22px 0 18px;font-family:Georgia,serif;font-style:italic;font-size:17px;color:${GG.goldHi}">Master Pan</p>
+    ${p(`<span style="color:${GG.sec};font-size:14px">P.S. Card not working? Reply to this email and we will send you a PayNow QR instead.</span>`)}
+  </div>
+  <img src="${ASSET}/footer.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:18px">
+  <div style="font-family:${GG.display};color:${GG.gold};font-size:12px;letter-spacing:0.28em;text-align:center;padding:6px 20px 30px">GODS &amp; GHOSTS &middot; MINGPAN.LIVE</div>
+</div>
+</td></tr></table></body></html>`;
+}
+
+async function sendPaymentReminder(order, payUrl) {
+  const client = getResend();
+  if (!client) return { success: true, dev: true };
+  try {
+    const result = await resendSend(client, {
+      from: `Master Pan · Gods & Ghosts <${process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev'}>`,
+      to: [order.email],
+      bcc: [process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com'],
+      subject: `${displayName(order.name).split(' ')[0] || 'Hi'}, your chart is cast. One step left.`,
+      html: paymentReminderHtml(order, payUrl),
+    });
+    return { success: true, id: result.data?.id };
+  } catch (err) {
+    console.error(`[EMAIL] Payment reminder failed ${order.reference}:`, err.message);
+    return { success: false, error: err.message };
+  }
+}
+
 /**
  * S$49 reading: send the AI draft to the owner, who checks it and has the
  * master send it to the customer on WhatsApp.
@@ -584,4 +703,4 @@ async function sendFulfillmentAlert(order, reason) {
   });
 }
 
-module.exports = { _internal: { upsellBlock, questionBox, resendSend, chartCard, readingEmailHtml, followUpEmailHtml }, sendFollowUp, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };
+module.exports = { _internal: { upsellBlock, questionBox, resendSend, chartCard, readingEmailHtml, followUpEmailHtml, paymentReminderHtml }, sendFollowUp, sendPaymentReminder, sendVerificationEmail, sendOrderNotification, sendOrderConfirmation, sendReadingDelivery, sendDraftToMaster, sendFulfillmentAlert };

@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS decision_readings (
   reading_generated_at TEXT,
   delivered_at TEXT,
   followed_up_at TEXT,
+  reminded_at TEXT, -- payment reminder sent for an unpaid order
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );

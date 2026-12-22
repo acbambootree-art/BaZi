@@ -256,6 +256,7 @@ ADMIN.load = async function() {
           ? `<button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:true})">Mark Delivered</button>`
           : `<span class="delivered-note">Delivered ${e(o.delivered_at)}</span> <button class="btn ghost" onclick="ADMIN.setStatus('${e(o.reference)}', {delivered:false})">Undo</button>`}
         ${ADMIN.followUpBtn(o)}
+        ${ADMIN.remindBtn(o)}
         ${o.payment_status !== 'rejected' && o.payment_status !== 'paid' ? `<button class="btn ghost danger" onclick="ADMIN.reject('${e(o.reference)}')">Reject</button>` : ''}
         ${o.payment_status === 'paid' ? `<button class="btn ghost danger" onclick="ADMIN.refund('${e(o.reference)}')">Mark Refunded</button>` : ''}
         <button class="btn ghost danger" onclick="ADMIN.remove('${e(o.reference)}')">Delete</button>
@@ -314,6 +315,24 @@ ADMIN.followUp = async function(ref, btn) {
   catch (e) { btn.disabled = false; btn.textContent = 'Follow up'; return alert('Could not reach the server.'); }
   if (res.ok) return ADMIN.load();
   btn.disabled = false; btn.textContent = 'Follow up';
+  alert(data.error || ('Failed (' + res.status + ')'));
+};
+
+// Payment reminder: unpaid S$10 orders, once.
+ADMIN.remindBtn = function(o) {
+  if (o.product !== 'destiny' || o.payment_status !== 'pending') return '';
+  if (o.reminded_at) return '<span class="delivered-note">Reminded ' + ADMIN.esc(o.reminded_at) + '</span>';
+  return `<button class="btn" onclick="ADMIN.remind('${ADMIN.esc(o.reference)}', this)">Send payment reminder</button>`;
+};
+
+ADMIN.remind = async function(ref, btn) {
+  if (!confirm('Email ' + ref + ' a reminder to finish paying?')) return;
+  btn.disabled = true; btn.textContent = 'Sending…';
+  let res, data;
+  try { ({ res, data } = await ADMIN.req('/api/admin/orders/' + encodeURIComponent(ref) + '/remind', { method: 'POST' })); }
+  catch (e) { btn.disabled = false; btn.textContent = 'Send payment reminder'; return alert('Could not reach the server.'); }
+  if (res.ok) return ADMIN.load();
+  btn.disabled = false; btn.textContent = 'Send payment reminder';
   alert(data.error || ('Failed (' + res.status + ')'));
 };
 

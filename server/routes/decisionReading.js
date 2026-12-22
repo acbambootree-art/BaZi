@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const { getDb } = require('../db/init');
 const { generatePayNowQR } = require('../services/paynow');
-const { sendOrderNotification, sendOrderConfirmation, sendFollowUp } = require('../services/email');
+const { sendOrderNotification, sendOrderConfirmation, sendFollowUp, sendPaymentReminder } = require('../services/email');
 const { fulfillOrder } = require('../services/fulfillment');
 const { decisionReadingRules, destinyReadingRules, questionRules, validate } = require('../middleware/validator');
 const { orderLimiter, adminLimiter } = require('../middleware/rateLimiter');
@@ -397,6 +397,28 @@ router.post('/admin/orders/:ref/follow-up', adminLimiter, requireAdmin, async (r
     res.json({ order: db.prepare('SELECT * FROM decision_readings WHERE id = ?').get(order.id) });
   } catch (err) {
     console.error('[ADMIN] follow-up error:', err);
+    res.status(500).json({ error: 'Something went wrong.' });
+  }
+});
+
+// One payment reminder per unpaid S$10 order. Its button reuses the order's
+// reference, so paying marks this same order paid and the reading goes out.
+router.post('/admin/orders/:ref/remind', adminLimiter, requireAdmin, async (req, res) => {
+  try {
+    const db = getDb();
+    const order = db.prepare('SELECT * FROM decision_readings WHERE reference = ?').get(req.params.ref);
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    if (order.product !== 'destiny' || order.payment_status !== 'pending') return res.status(400).json({ error: 'Only unpaid Destiny Readings get a payment reminder.' });
+    if (order.reminded_at) return res.status(409).json({ error: 'Already reminded.' });
+    // They may have paid on a second attempt: never chase someone who already bought.
+    const paid = db.prepare("SELECT reference FROM decision_readings WHERE lower(email) = lower(?) AND product = 'destiny' AND payment_status = 'paid'").get(order.email);
+    if (paid) return res.status(409).json({ error: `This email already paid on ${paid.reference}.` });
+    const sent = await sendPaymentReminder(order, paymentLinkUrl(PRODUCTS.destiny.paymentLink, order.reference, order.email));
+    if (!sent.success) return res.status(502).json({ error: 'Email failed: ' + sent.error });
+    db.prepare("UPDATE decision_readings SET reminded_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(order.id);
+    res.json({ order: db.prepare('SELECT * FROM decision_readings WHERE id = ?').get(order.id) });
+  } catch (err) {
+    console.error('[ADMIN] remind error:', err);
     res.status(500).json({ error: 'Something went wrong.' });
   }
 });

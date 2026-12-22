@@ -349,3 +349,40 @@ test('follow-up email: full name, S$49 button, signed Master Pan, no order numbe
     assert.ok(html.includes(s), 'missing ' + s);
   assert.ok(!/Uncle Jaga|<script|<svg/i.test(html));
 });
+
+test('payment reminder: unpaid S$10 orders only, once, never to someone who already paid', async () => {
+  process.env.ADMIN_KEY = 'adm-test';
+  const express = require('express');
+  const { router } = require('../routes/decisionReading');
+  const app = express(); app.use(express.json()); app.use('/api', router);
+  const srv = app.listen(0); const base = `http://127.0.0.1:${srv.address().port}/api/admin/orders/`;
+  const remind = ref => fetch(base + ref + '/remind', { method: 'POST', headers: { 'x-admin-key': 'adm-test' } });
+  const db = getDb();
+  const add = (ref, email, status) => db.prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
+      birth_year, birth_month, birth_day, birth_hour, gender, amount_cents, currency, payment_method, payment_status)
+    VALUES (?, 'destiny', 'Tan Wei Ming', ?, '', 'en', 1991, 8, 19, 6, 'male', 1000, 'SGD', 'stripe', ?)`).run(ref, email, status);
+  try {
+    add('DST-UNPAID', 'u@example.com', 'pending');
+    const r = await remind('DST-UNPAID');
+    assert.strictEqual(r.status, 200);
+    assert.ok((await r.json()).order.reminded_at);
+    assert.strictEqual((await remind('DST-UNPAID')).status, 409); // only once
+
+    add('DST-PAIDNOW', 'u2@example.com', 'paid');
+    assert.strictEqual((await remind('DST-PAIDNOW')).status, 400); // already paid
+    add('DST-RETRY', 'U2@example.com', 'pending');
+    assert.strictEqual((await remind('DST-RETRY')).status, 409); // same person paid on another order
+  } finally { srv.close(); }
+});
+
+test('payment reminder email: first name, birth date, topic, pay link, guarantee', () => {
+  const { _internal: { paymentReminderHtml } } = require('../services/email');
+  const html = paymentReminderHtml({ name: 'Tan Wei Ming', birth_year: 1991, birth_month: 8, birth_day: 19, birth_hour: 6, gender: 'male', topic: 'career' }, 'https://buy.stripe.com/x?client_reference_id=DST-1');
+  // Their real chart: 辛未 year, 辛 Yin Metal Day Master.
+  for (const s of ['Tan,', '19 August 1991', 'your career', 'client_reference_id=DST-1', 'S$10', 'refund every cent', 'Master Pan', 'Four Pillars are cast', '辛', '未', '辛 Yin Metal', 'reminder-hero.jpg'])
+    assert.ok(html.includes(s), 'missing ' + s);
+  assert.ok(!/<script|<svg|undefined/i.test(html));
+  // No topic, no birth date: those lines drop out cleanly.
+  const bare = paymentReminderHtml({ name: '' }, 'https://x');
+  assert.ok(bare.includes('friend,') && !bare.includes('most want to know') && !bare.includes('Four Pillars are cast') && !/undefined|\(\)/.test(bare));
+});
