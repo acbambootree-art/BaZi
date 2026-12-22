@@ -492,30 +492,96 @@ async function sendReadingDelivery(order, readingHtml, chartFacts) {
   }
 }
 
-// A few days after delivery: a short personal note, pointing to the S$49 questions.
+// A few days after delivery: the reading showed who they are; three questions tell them what to do.
+// Example questions per order-form topic, so nobody stalls on "what do I ask?".
+const FOLLOW_UP_QUESTIONS = {
+  love: ['Is the person I am seeing right for me in the long run?', 'When in 2027 is the best time to commit, or to move on?', 'Why do my relationships keep ending the same way?'],
+  career: ['Should I stay in my job or move in 2027?', 'Is this the right time to start my own business?', 'Which months in 2027 are best to ask for a raise or change roles?'],
+  money: ['Is 2027 a year to invest or a year to save?', 'Is now the right time to buy property?', 'Where is my money most likely to come from: a job, a business or investments?'],
+  growth: ['What keeps holding me back, and how do I work with it?', 'Does my nature suit stability or change right now?', 'What should I focus on in 2027 to feel at peace?'],
+};
+const FOLLOW_UP_MIXED = ['Should I stay in my job or move in 2027?', 'Is the person I am seeing right for me in the long run?', 'Is 2027 a year to invest or a year to save?'];
+
 function followUpEmailHtml(order) {
   const fullName = displayName(order.name);
   const url = `${PROMO_URL}?ask=${encodeURIComponent(order.reference)}`;
+  const topic = REMINDER_TOPIC[order.topic];
+  const questions = FOLLOW_UP_QUESTIONS[order.topic] || FOLLOW_UP_MIXED;
+  const f = reminderPillars(order);
   const p = t => `<p style="margin:0 0 16px;font-family:${GG.ui};font-size:16px;line-height:1.75;color:${GG.text}">${t}</p>`;
+  const gold = t => `<strong style="color:${GG.goldHi}">${t}</strong>`;
+  const label = t => `<div style="font-family:${GG.display};font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:${GG.gold};margin-bottom:10px">${t}</div>`;
+  const button = text => `<div style="text-align:center;margin:24px 0 10px">
+      <a href="${url}" style="display:inline-block;padding:18px 28px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:14px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">${text}</a>
+    </div>`;
+
+  // Their Day Master, straight from the chart they already paid for.
+  let dmCard = '';
+  if (f && f.dayMaster) {
+    const dm = f.dayMaster, el = EL[String(dm.element).toLowerCase()] || {};
+    const [icon, image] = DAY_MASTER_IMAGE[dm.stem] || ['', ''];
+    const fav = (dm.favorableElements || []).map(e => (EL[e.toLowerCase()] || {}).en || e);
+    const favText = fav.length > 1 ? fav.slice(0, -1).join(', ') + ' and ' + fav[fav.length - 1] : fav.join('');
+    dmCard = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 20px;background:${GG.panel};border:1px solid ${GG.line};border-radius:18px"><tr>
+      <td width="92" style="padding:16px 0 16px 16px;vertical-align:middle"><div style="width:72px;height:72px;border-radius:50%;border:1px solid #8a7440;background:#1a1810;text-align:center;line-height:72px;font-family:${GG.zh};font-size:38px;font-weight:700;color:${el.color || GG.gold}">${dm.stem}</div></td>
+      <td style="padding:16px 16px 16px 6px;vertical-align:middle;font-family:${GG.ui}">
+        <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${GG.mute}">Your Day Master</div>
+        <div style="font-size:18px;font-weight:700;color:${el.color || GG.gold};margin:2px 0">${cap(dm.polarity || '')} ${el.en || ''}${image ? ` <span style="font-weight:400;color:${GG.sec};font-size:15px">· ${icon} ${image}</span>` : ''}</div>
+        ${favText ? `<div style="font-size:13px;color:${GG.sec}">Strengthened by ${favText}</div>` : ''}
+      </td></tr></table>`;
+  }
+
+  const qList = questions.map((q, i) => `<tr>
+      <td style="width:30px;padding:9px 0;vertical-align:top;font-family:${GG.display};font-size:15px;font-weight:700;color:${GG.gold}">${i + 1}.</td>
+      <td style="padding:9px 0;font-family:Georgia,serif;font-style:italic;font-size:16px;line-height:1.5;color:${GG.text}">&ldquo;${q}&rdquo;</td></tr>`).join('');
+
+  const stack = [
+    ['问', `Up to ${gold('3 questions')}, any area of your life`],
+    ['命', 'Each one read against your full chart, not just your sign'],
+    ['时', `The timing: ${gold('which months in 2027')} to act, and which to wait out`],
+    ['答', `A personal answer from me on ${gold('WhatsApp within 24 hours')}`],
+    ['档', 'Your chart is already on file. Nothing to fill in again'],
+  ].map(([zh, t]) => `<tr><td style="width:34px;padding:7px 0;vertical-align:top;font-family:${GG.zh};font-size:15px;color:${GG.goldHi}">${zh}</td>
+      <td style="padding:7px 0;font-family:${GG.ui};font-size:15px;line-height:1.55;color:${GG.text}">${t}</td></tr>`).join('');
+
+  const step = (n, t) => `<td width="33%" style="padding:0 4px;vertical-align:top;text-align:center">
+      <div style="width:34px;height:34px;margin:0 auto 8px;border-radius:50%;border:1px solid ${GG.gold};font-family:${GG.display};font-weight:700;font-size:15px;line-height:34px;color:${GG.gold}">${n}</div>
+      <div style="font-family:${GG.ui};font-size:13px;line-height:1.45;color:${GG.sec}">${t}</div></td>`;
+
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"></head>
 <body style="margin:0;padding:0;background:${GG.night}">
+<div style="display:none;max-height:0;overflow:hidden">Your reading showed who you are. Now ask what to do next.</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${GG.night}" bgcolor="${GG.night}"><tr><td align="center" style="padding:0">
 <div style="max-width:600px;margin:0 auto;background:${GG.night};color:${GG.text};text-align:left">
-  <img src="${ASSET}/header.jpg" width="600" alt="Gods &amp; Ghosts" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+  <a href="${url}" style="display:block;text-decoration:none"><img src="${ASSET}/follow-up-hero.gif" width="600" alt="Three lantern-lit paths at a moonlit crossroads" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a>
   <div style="padding:0 22px">
     <div style="text-align:center;padding-top:18px">
       <div style="font-family:${GG.display};color:${GG.gold};font-size:15px;letter-spacing:0.32em">GODS &amp; GHOSTS</div>
-      <h1 style="font-family:${GG.display};font-size:28px;line-height:1.2;font-weight:700;color:${GG.gold};margin:16px 0 0">How is your reading<br>sitting with you?</h1>
+      <h1 style="font-family:${GG.display};font-size:27px;line-height:1.22;font-weight:700;color:${GG.gold};margin:16px 0 0">Your reading showed<br>who you are.<br><span style="color:${GG.goldHi}">Now ask what to do.</span></h1>
     </div>
     ${ggDivider()}
     ${p(`Dear ${esc(fullName || 'friend')},`)}
-    ${p('It has been a few days since your Destiny Reading. Usually one part stays on the mind: a decision, a relationship, or a month in 2027 you are watching.')}
-    ${p('If your chart raised a question, I can answer up to three of them, each read against your full chart and its timing. I reply to you personally on WhatsApp within 24 hours.')}
-    <div style="text-align:center;margin:26px 0">
-      <a href="${url}" style="display:inline-block;padding:16px 20px;border-radius:14px;background:${GG.gold};background-image:linear-gradient(135deg,#f6e0a0,${GG.gold} 45%,${GG.goldDeep});color:#1b1406;font-family:${GG.display};font-weight:700;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap">Ask 3 questions &middot; S$49</a>
-    </div>
-    ${p('Or simply reply to this email if something in the reading was unclear.')}
-    <p style="margin:0;font-family:Georgia,serif;font-style:italic;font-size:17px;color:${GG.goldHi}">Master Pan</p>
+    ${p(`A few days ago you read your chart. After a reading, the next question is almost always the same: ${gold('"That is me. So what do I do now?"')}`)}
+    ${dmCard}
+    ${p(`A Destiny Reading looks at your whole year. A real decision needs a straight answer, for ${topic ? gold(topic) : 'your life'}, for your chart, with dates on it. That is what a Decision Reading is for.`)}
+    ${ggPanel(`${label('Questions people like you ask')}
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${qList}</table>
+      <div style="font-family:${GG.ui};font-size:13px;color:${GG.mute};margin-top:8px">Use these, or ask your own. The more specific, the sharper the answer.</div>`)}
+    ${ggPanel(`${label('What you get')}
+      <table role="presentation" cellspacing="0" cellpadding="0">${stack}</table>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid ${GG.line};font-family:${GG.ui};font-size:15px;line-height:1.6;color:${GG.sec}">
+        All three for ${gold('S$49')}. That is about ${gold('S$16 a question')}, answered by a master, for decisions that shape your whole year.
+      </div>`)}
+    ${button('Ask my 3 questions &middot; S$49')}
+    <div style="text-align:center;font-family:${GG.ui};font-size:13px;color:${GG.mute};margin-bottom:26px">Your chart is on file. Takes about 2 minutes.</div>
+    ${label('<div style="text-align:center">How it works</div>')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px"><tr>
+      ${step(1, 'Tap the button')}${step(2, 'Type up to 3 questions')}${step(3, 'Get my answer on WhatsApp within 24 hours')}
+    </tr></table>
+    ${p('The answers you need are already in your chart. You only have to ask.')}
+    <p style="margin:0 0 18px;font-family:Georgia,serif;font-style:italic;font-size:17px;color:${GG.goldHi}">Master Pan</p>
+    ${p(`<span style="color:${GG.sec};font-size:14px">P.S. Something in your reading unclear? Just reply to this email. That one is on me.</span>`)}
+    ${button('Ask my 3 questions &middot; S$49')}
   </div>
   <img src="${ASSET}/footer.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:18px">
   <div style="font-family:${GG.display};color:${GG.gold};font-size:12px;letter-spacing:0.28em;text-align:center;padding:6px 20px 30px">GODS &amp; GHOSTS &middot; MINGPAN.LIVE</div>
@@ -531,7 +597,7 @@ async function sendFollowUp(order) {
       from: `Master Pan · Gods & Ghosts <${process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev'}>`,
       to: [order.email],
       bcc: [process.env.ORDER_NOTIFY_EMAIL || 'cj@360nightnday.com'],
-      subject: 'A note from Master Pan — Private & Confidential',
+      subject: `${displayName(order.name).split(' ')[0] || 'Hi'}, your chart can answer 3 questions`,
       html: followUpEmailHtml(order),
     });
     return { success: true, id: result.data?.id };

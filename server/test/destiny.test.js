@@ -300,8 +300,8 @@ test('a send Resend rejects counts as a failure, and the test sender never email
 test('a Destiny Reading email opens with the visual chart card and ends with the S$49 button', () => {
   const f = require('../services/facts').computeReadingFacts({ birthYear: 1993, birthMonth: 8, birthDay: 14, hourBranch: 5, gender: 'female' }, '2026-12-12');
   f.outlook = { year: 2027, annualPillar: { ganZhi: '丁未', tenGod: 'Companion' } };
-  const html = readingEmailHtml({ product: 'destiny', reference: 'DST-TEST', name: 'Ang Xiao Yun,Joana' }, '<p>reading</p>', f);
-  for (const s of ['Read for Ang Xiao Yun Joana', 'Your Chart at a Glance', 'email/header.jpg', 'email/footer.jpg', 'Your Destiny,', '🕯️', '丁', 'Rooster', 'Monkey', 'Rabbit', 'Snake', 'Need more', 'Need less', 'Perfect', 'Face South', '丁未', '28-38', '?ask=DST-TEST', 'Ask Master Pan', 'S$49', 'Your Next Steps', 'Wear your colour'])
+  const html = readingEmailHtml({ product: 'destiny', reference: 'DST-TEST', name: 'Lim Mei Ling,Grace' }, '<p>reading</p>', f);
+  for (const s of ['Read for Lim Mei Ling Grace', 'Your Chart at a Glance', 'email/header.jpg', 'email/footer.jpg', 'Your Destiny,', '🕯️', '丁', 'Rooster', 'Monkey', 'Rabbit', 'Snake', 'Need more', 'Need less', 'Perfect', 'Face South', '丁未', '28-38', '?ask=DST-TEST', 'Ask Master Pan', 'S$49', 'Your Next Steps', 'Wear your colour'])
     assert.ok(html.includes(s), `missing ${s}`);
   assert.ok(html.indexOf('Chart at a Glance') < html.indexOf('<p>reading</p>'), 'card sits above the reading');
   assert.ok(!html.includes('<script') && !html.includes('<svg'), 'email-safe markup only');
@@ -319,7 +319,7 @@ test('admin can reject, follow up once (3+ days after delivery, destiny only) an
   const db = getDb();
   const add = (ref, product, delivered) => db.prepare(`INSERT INTO decision_readings (reference, product, name, email, question, language,
       birth_year, birth_month, birth_day, birth_hour, gender, amount_cents, currency, payment_method, payment_status, delivered_at)
-    VALUES (?, ?, 'Ang Xiao Yun,Joana', 'j@example.com', '', 'en', 1993, 8, 14, 5, 'female', 1000, 'SGD', 'stripe', 'paid', ?)`).run(ref, product, delivered);
+    VALUES (?, ?, 'Lim Mei Ling,Grace', 'j@example.com', '', 'en', 1993, 8, 14, 5, 'female', 1000, 'SGD', 'stripe', 'paid', ?)`).run(ref, product, delivered);
   try {
     add('DST-SPAM', 'destiny', null);
     assert.strictEqual((await (await call('DST-SPAM/status', 'POST', { paymentStatus: 'rejected' })).json()).order.payment_status, 'rejected');
@@ -344,9 +344,14 @@ test('admin can reject, follow up once (3+ days after delivery, destiny only) an
 
 test('follow-up email: full name, S$49 button, signed Master Pan, no order number in sight', () => {
   const { _internal: { followUpEmailHtml } } = require('../services/email');
-  const html = followUpEmailHtml({ reference: 'DST-TEST', product: 'destiny', name: 'Ang Xiao Yun,Joana' });
-  for (const s of ['Dear Ang Xiao Yun Joana', 'Ask 3 questions', 'S$49', '?ask=DST-TEST', 'Master Pan', 'email/header.jpg'])
+  const html = followUpEmailHtml({ reference: 'DST-TEST', product: 'destiny', name: 'Lim Mei Ling,Grace' });
+  for (const s of ['Dear Lim Mei Ling Grace', 'Ask my 3 questions', 'S$49', '?ask=DST-TEST', 'Master Pan', 'email/follow-up-hero', 'Should I stay in my job'])
     assert.ok(html.includes(s), 'missing ' + s);
+  // With a chart and a topic: their Day Master and questions for that topic.
+  const love = followUpEmailHtml({ reference: 'DST-T2', product: 'destiny', name: 'Tan Wei Ming', topic: 'love', birth_year: 1991, birth_month: 8, birth_day: 19, birth_hour: 6, gender: 'male' });
+  for (const s of ['Your Day Master', 'Yin Metal', 'the person I am seeing', '<strong style="color:#fff1c2">love</strong>'])
+    assert.ok(love.includes(s), 'missing ' + s);
+  assert.ok(!/undefined/.test(love + html));
   assert.ok(!/Uncle Jaga|<script|<svg/i.test(html));
 });
 
