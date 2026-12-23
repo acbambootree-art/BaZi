@@ -38,6 +38,8 @@
 </script>
 <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/mashan.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/art/gate.webp" media="(min-width: 761px)">
+<link rel="preload" as="image" href="/art/gate-m.webp" media="(max-width: 760px)">
 <link rel="preload" as="image" href="/art/hero-1500.webp" imagesrcset="/art/hero-820.webp 820w, /art/hero-1500.webp 1500w" imagesizes="(max-width: 760px) 122vw, 62vw" fetchpriority="high">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -897,7 +899,7 @@ footer a { color: var(--accent); text-decoration: none; }
 .slip b { position: absolute; top: 9px; left: 0; right: 0; text-align: center; font: 700 0.95rem/1.2 var(--font-comic); }
 .slip canvas { display: block; width: 100%; height: calc(var(--w) * 2); }
 .slip.blank { opacity: 0.45; }
-.scribe-line { position: absolute; z-index: 3; right: 4vw; bottom: 5svh; margin: 0; }
+.scribe-line { position: absolute; z-index: 3; right: 4vw; bottom: 84px; margin: 0; }
 .scribe .tie { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
 .scribe .tie path { fill: none; stroke: #ff1f3a; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 8px #ff1f3a); }
 .scribe .tip { position: absolute; z-index: 3; left: 0; top: 0; width: 34px; height: 210px; margin: -206px 0 0 -17px; transform-origin: 50% 98%; pointer-events: none; filter: drop-shadow(-14px 16px 8px rgba(0,0,0,0.4)); }
@@ -907,6 +909,52 @@ footer a { color: var(--accent); text-decoration: none; }
 .bz-loader .bz-eyes i { animation-duration: 0.36s; }
 .active .bz-eyes i:nth-child(2) { animation-delay: 0.3s; }
 .active .bz-eyes i:nth-child(3) { animation-delay: 0.6s; }
+
+/* ---- The door: one tap opens the site and lets the music play ---- */
+.gate { display: none; position: fixed; inset: 0; z-index: 4000; --cut: 63%; }
+.gated .gate, .gate.open { display: block; }
+.gated body { overflow: hidden; }
+.gated .hero *, .gated .hero { animation-play-state: paused !important; }
+.gate-top, .gate-low { position: absolute; left: 0; right: 0; background: #08040c; transition: transform 0.85s cubic-bezier(0.7, 0, 0.2, 1) 0.32s; }
+.gate-top { top: 0; height: var(--cut); overflow: hidden; }
+.gate-top i { position: absolute; inset: 0; background: url(/art/gate.webp) 50% 23% / cover; }
+@media (min-width: 761px) and (min-aspect-ratio: 1/1) { .gate-top i { left: 50%; right: auto; height: 100%; aspect-ratio: 8 / 5; translate: -50% 0; background-position: 50% 14%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 74%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 74%, transparent); } }
+.gate-low { top: var(--cut); bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.4svh, 24px); padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); text-align: center; }
+.gate-low p { margin: 0; color: #f6f4ee; font: 800 clamp(1.9rem, min(5.2vw, 7.4svh), 4.2rem)/1.02 var(--font-ui); letter-spacing: -0.035em; text-wrap: balance; }
+.gate-low .btn-red { min-width: 220px; min-height: 64px; font-size: 1.3rem; }
+.gate-quiet { padding: 12px 16px; border: 0; background: none; color: #d9d3dc; font: 600 1rem/1.2 var(--font-ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.gate-thread { position: absolute; z-index: 2; left: 0; top: calc(var(--cut) - 30px); width: 100%; height: 60px; overflow: visible; pointer-events: none; }
+.gate-thread path { fill: none; stroke: #ff1f3a; stroke-width: 4; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 8px #ff1f3a); transition: transform 0.3s cubic-bezier(0.6, 0, 1, 0.6); }
+.gate-thread path:first-child { transform-origin: 0 50%; }
+.gate-thread path:last-child { transform-origin: 100% 50%; }
+.gate.open { pointer-events: none; }
+.gate.open .gate-thread path { transform: scaleX(0) scaleY(3); }
+.gate.open .gate-top { transform: translateY(-101%); }
+.gate.open .gate-low { transform: translateY(101%); }
+@media (prefers-reduced-motion: no-preference) {
+  .gate-top i { animation: gaze 9s var(--out) both; }
+  @keyframes gaze { from { transform: scale(1.12); } }
+  .gate-thread { animation: hum 0.16s linear infinite alternate; }
+  @keyframes hum { from { transform: translateY(-1px); } to { transform: translateY(1px); } }
+}
+@media (max-width: 760px) { .gate { --cut: 60%; } .gate-top i { background-image: url(/art/gate-m.webp); background-position: 45% 30%; } }
+@media (prefers-reduced-motion: reduce) { .gate-top, .gate-low, .gate-thread path { transition: none; } }
+
+/* ---- Music ---- */
+.music {
+  position: fixed; z-index: 3100; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 46px; padding: 0 16px; display: flex; align-items: center; gap: 10px;
+  border: 2px solid var(--text); border-radius: 8px; background: #08040c; color: var(--text); font: 700 1rem/1 var(--font-ui); cursor: pointer;
+}
+@media (hover: hover) { .music:hover { background: #2a0a12; } }
+.music:focus-visible { outline: 3px solid #ff2f48; outline-offset: 3px; }
+.music i { width: 3px; height: 18px; margin-right: -6px; background: #ff2f48; transform: scaleY(0.2); }
+.music i:nth-of-type(3) { margin-right: 0; }
+.music[aria-pressed=true] i { transform: scaleY(0.7); animation: beat 1.1s ease-in-out infinite alternate; }
+.music[aria-pressed=true] i:nth-of-type(2) { animation-duration: 0.7s; }
+.music[aria-pressed=true] i:nth-of-type(3) { animation-duration: 0.9s; }
+@keyframes beat { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .music[aria-pressed=true] i { animation: none; } }
+@media print { .music { display: none; } }
 
 /* ---- The thread that leads you through the reading ---- */
 #result-section { position: relative; }
@@ -934,7 +982,7 @@ footer a { color: var(--accent); text-decoration: none; }
   .slips { right: 0; left: 0; justify-content: center; top: 53%; translate: none; gap: 7px; --w: min(21.5vw, 17svh); }
   .slip { padding: 30px 0 14px; }
   .slip b { font-size: 0.85rem; }
-  .scribe-line { left: 20px; right: 20px; bottom: 3svh; max-width: none; width: auto; text-align: center; }
+  .scribe-line { left: 20px; right: 20px; bottom: 78px; max-width: none; width: auto; text-align: center; }
   .scribe .tip { --k: 0.62; }
 }
 
@@ -1023,6 +1071,19 @@ footer a { color: var(--accent); text-decoration: none; }
 </style>
 </head>
 <body>
+<!-- The door. Shown once per visit; shared charts and payment returns skip it -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Enter the site">
+  <div class="gate-top"><i></i></div>
+  <div class="gate-low">
+    <p>Still awake? He’s been expecting you.</p>
+    <button class="btn-red" id="gate-enter" type="button">Enter</button>
+    <button class="gate-quiet" id="gate-quiet" type="button">Enter without music</button>
+  </div>
+  <svg class="gate-thread" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22Q250 40 501 30"/><path d="M499 30Q750 20 1000 38"/></svg>
+</div>
+<script>
+try { if (!/[?&](y|paid|cancelled)=/.test(location.search) && !sessionStorage.getItem('bz-in')) document.documentElement.classList.add('gated'); } catch (e) {}
+</script>
 <!-- Calculating overlay -->
 <div class="bz-loader" id="bz-loader" aria-hidden="true">
   <div class="speed"></div>
@@ -1043,6 +1104,8 @@ footer a { color: var(--accent); text-decoration: none; }
     <button class="skip" id="scribe-skip" type="button">Skip</button>
   </div>
 </div>
+
+<button class="music" id="music" type="button" aria-pressed="false" aria-label="Music"><i></i><i></i><i></i><span>Music</span></button>
 
 <header class="hero" id="top">
   <div class="hero-art">
@@ -4443,6 +4506,48 @@ BZ.scribe = function(chart, done) {
   tick();
 };
 
+// The door. `then` runs once the visitor is in (at once if there is no door).
+BZ.initGate = function(then) {
+  const root = document.documentElement, gate = document.getElementById('gate');
+  if (!root.classList.contains('gated')) { gate.remove(); then(); return; }
+  const rest = [...document.body.children].filter(el => el !== gate);
+  rest.forEach(el => { el.inert = true; });
+  const enter = music => {
+    if (gate.classList.contains('open')) return;
+    BZ.music(music);
+    try { sessionStorage.setItem('bz-in', '1'); } catch (e) {}
+    removeEventListener('keydown', esc);
+    gate.classList.add('open');
+    rest.forEach(el => { el.inert = false; });
+    setTimeout(() => { root.classList.remove('gated'); then(); }, BZ.REDUCED ? 0 : 480); // the cover starts moving as the door parts
+    setTimeout(() => gate.remove(), 1300);
+  };
+  const esc = e => { if (e.key === 'Escape') enter(false); };
+  addEventListener('keydown', esc);
+  document.getElementById('gate-enter').onclick = () => enter(true);
+  document.getElementById('gate-quiet').onclick = () => enter(false);
+};
+
+// Background music. Browsers only allow sound after a tap: the door's Enter button,
+// or for visitors who skip the door the first "Open my chart" tap.
+BZ.initMusic = function() {
+  const btn = document.getElementById('music'), a = new Audio();
+  a.loop = true; a.preload = 'none'; a.src = '/art/2am.m4a';
+  let on = false;
+  const saved = v => { try { return v ? localStorage.setItem('bz-music', v) : localStorage.getItem('bz-music'); } catch (e) { return null; } };
+  const show = () => btn.setAttribute('aria-pressed', !a.paused);
+  const set = v => { on = v; if (on) a.play().catch(() => { on = false; show(); }); else a.pause(); };
+  a.addEventListener('play', show); a.addEventListener('pause', show);
+  BZ.music = v => { set(v); saved(v ? 'on' : 'off'); };
+  btn.addEventListener('click', () => BZ.music(a.paused));
+  const saver = navigator.connection && navigator.connection.saveData;
+  ['hero-cta', 'calc-btn'].forEach(id => document.getElementById(id).addEventListener('click', e => {
+    if (e.isTrusted && !on && !saver && saved() !== 'off') set(true);
+  }));
+  // Never keep playing from a tab nobody is looking at
+  document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (on) set(true); });
+};
+
 // The thread down the side of the reading: grows as you read, ties a knot at
 // each section, and marks where you are in the section bar.
 BZ.initReadingThread = function() {
@@ -4519,8 +4624,9 @@ BZ.initWebtoon = function() {
 
   BZ.reveal(document);
   BZ.initReadingThread();
+  BZ.initMusic();
+  BZ.initGate(() => { if (!BZ.REDUCED) BZ.initHeroThread(); });
   if (!BZ.REDUCED) {
-    BZ.initHeroThread();
     BZ.initStory();
     // Heavy art waits until the cover is up
     const later = () => { BZ.initLivingHero(); BZ.loadStrokes(); };
